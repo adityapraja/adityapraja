@@ -1,0 +1,34 @@
+name: Update LeetCode stats card
+
+on:
+  schedule:
+    - cron: "0 0 * * *" # daily at 00:00 UTC
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [scripts/leetcode-card.mjs, .github/workflows/leetcode.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  update-leetcode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Generate LeetCode SVG cards
+        env:
+          LEETCODE_USERNAME: ${{ vars.LEETCODE_USERNAME || 'adityapraja' }}
+        run: node scripts/leetcode-card.mjs
+
+      - name: Commit updated SVGs if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add assets/leetcode-dark.svg assets/leetcode-light.svg
+          git diff --cached --quiet || (git commit -m "chore: update leetcode stats card" && git push)

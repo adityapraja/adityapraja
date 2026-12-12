@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 236" width="100%" role="img" aria-labelledby="about-title about-desc">
+  <title id="about-title">adityapraja — Terminal whoami</title>
+  <desc id="about-desc">Terminal output for whoami and profile configuration: Aditya Prajapati — Full-stack by day, sudo by night.</desc>
+  <defs>
+    <style>
+      .sans { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+      .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }</style>
+  </defs>
+
+  <!-- Outer Sharp Frame -->
+  <rect x="0.5" y="0.5" width="899" height="235" fill="#0A0A0C" stroke="#27272A"/>
+
+  <!-- Sharp Terminal Titlebar -->
+  <rect x="0.5" y="0.5" width="899" height="32" fill="#111115" stroke="#27272A"/>
+  <rect x="16" y="12" width="8" height="8" fill="#7A9F65"/>
+  <rect x="30" y="12" width="8" height="8" fill="#756A9F"/>
+  <rect x="44" y="12" width="8" height="8" fill="#27272A"/>
+  <text x="66" y="20" class="mono" font-size="11" font-weight="600" fill="#FFFFFF" letter-spacing="0.06em">aditya@adityaarch:~ — zsh</text>
+  <text x="876" y="20" text-anchor="end" class="mono" font-size="11" font-weight="600" fill="#A1A1AA" letter-spacing="0.05em">TTY: PTS/0  •  UID: 1000  •  SHELL</text>
+
+  <!-- Terminal Body Box -->
+  <rect x="16" y="44" width="868" height="176" fill="#0D0D11" stroke="#27272A"/>
+  
+  <path d="M 16 54 V 44 H 26" fill="none" stroke="#7A9F65" stroke-width="1.5"/>
+  <path d="M 874 44 H 884 V 54" fill="none" stroke="#756A9F" stroke-width="1.5"/>
+  <path d="M 16 210 V 220 H 26" fill="none" stroke="#756A9F" stroke-width="1.5"/>
+  <path d="M 874 220 H 884 V 210" fill="none" stroke="#7A9F65" stroke-width="1.5"/>
+
+  <!-- Line 1: whoami command -->
+  <text x="34" y="70" class="mono" font-size="12.5" font-weight="600" fill="#7A9F65">aditya@adityaarch:~$</text>
+  <text x="200" y="70" class="mono" font-size="12.5" font-weight="600" fill="#FFFFFF">whoami</text>
+
+  <!-- Line 2: whoami output -->
+  <text x="34" y="92" class="mono" font-size="13" font-weight="600" fill="#FFFFFF">aditya prajapati</text>
+  <text x="172" y="92" class="mono" font-size="12.5" fill="#756A9F">//</text>
+  <text x="194" y="92" class="sans" font-size="13" fill="#A1A1AA">Full-stack by day, sudo by night. 🐧</text>
+
+  <!-- Line 3: sys.profile command -->
+  <text x="34" y="120" class="mono" font-size="12.5" font-weight="600" fill="#7A9F65">aditya@adityaarch:~$</text>
+  <text x="200" y="120" class="mono" font-size="12.5" font-weight="600" fill="#FFFFFF">cat sys.profile</text>
+
+  <!-- Profile Key-Value Rows -->
+  <text x="34" y="143" class="mono" font-size="12" font-weight="600" fill="#7A9F65">FOCUS</text>
+  <text x="128" y="143" class="mono" font-size="12" fill="#A1A1AA">::</text>
+  <text x="150" y="143" class="mono" font-size="12" fill="#FFFFFF">Full-stack web apps &amp; DevOps</text>
+
+  <text x="34" y="163" class="mono" font-size="12" font-weight="600" fill="#756A9F">LEARNING</text>
+  <text x="128" y="163" class="mono" font-size="12" fill="#A1A1AA">::</text>
+  <text x="150" y="163" class="mono" font-size="12" fill="#FFFFFF">Next.js</text>
+
+  <text x="34" y="183" class="mono" font-size="12" font-weight="600" fill="#7A9F65">STACK</text>
+  <text x="128" y="183" class="mono" font-size="12" fill="#A1A1AA">::</text>
+  <text x="150" y="183" class="mono" font-size="12" fill="#FFFFFF">MERN, Next.js, JavaScript, TypeScript, Python, React, Node.js</text>
+
+  <!-- Bottom Active Prompt + Blinking Sharp Cursor -->
+  <text x="34" y="206" class="mono" font-size="12.5" font-weight="600" fill="#7A9F65">aditya@adityaarch:~$</text>
+  <rect x="200" y="195" width="8" height="13" fill="#7A9F65">
+    <animate attributeName="opacity" values="1;1;0;0;1" dur="1.1s" repeatCount="indefinite"/>
+  </rect>
+</svg>
