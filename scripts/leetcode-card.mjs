@@ -11,7 +11,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { SYS_THEMES as THEMES, escapeXml, sharedFontCss, renderHudHeader } from "./ui-theme.mjs";
+import { SYS_THEMES as THEMES, escapeXml, sharedFontCss, renderHudHeader, renderCornerBrackets } from "./ui-theme.mjs";
 
 const LEETCODE_USERNAME = process.env.LEETCODE_USERNAME || "adityapraja";
 const GRAPHQL_URL = "https://leetcode.com/graphql";
@@ -167,26 +167,31 @@ function heatLevel(count) {
   return 4;
 }
 
-function renderHeatmap(last365, t) {
-  // Align into 53 weekly columns starting on Sunday
-  const firstDow = last365[0].dow;
-  const cells = [];
-  const cellSize = 10;
-  const gap = 3.2;
-  const pitch = cellSize + gap;
-  const startX = 42;
-  const startY = 192;
+function renderRecentHeatmap(last365, t) {
+  // Recent half only: last 26 weeks aligned Sunday (row 0) to Saturday (row 6)
+  const today = last365[last365.length - 1];
+  const recentCount = 25 * 7 + today.dow + 1;
+  const recentDays = last365.slice(-recentCount);
 
-  for (let i = 0; i < last365.length; i++) {
-    const idx = i + firstDow;
-    const col = Math.floor(idx / 7);
-    const row = idx % 7;
-    if (col >= 53) continue;
-    const x = startX + col * pitch;
-    const y = startY + row * pitch;
-    const lvl = heatLevel(last365[i].count);
+  const cellW = 11;
+  const cellH = 11;
+  const gapX = 3.8;
+  const gapY = 2.8;
+  const pitchX = cellW + gapX;
+  const pitchY = cellH + gapY;
+  const startX = 475;
+  const startY = 81;
+
+  const cells = [];
+  for (let i = 0; i < recentDays.length; i++) {
+    const col = Math.floor(i / 7);
+    const row = i % 7;
+    if (col >= 26) continue;
+    const x = startX + col * pitchX;
+    const y = startY + row * pitchY;
+    const lvl = heatLevel(recentDays[i].count);
     cells.push(
-      `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cellSize}" height="${cellSize}" fill="${t.heat[lvl]}"/>`
+      `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${cellW}" height="${cellH}" fill="${t.heat[lvl]}"/>`
     );
   }
   return cells.join("\n    ");
@@ -195,12 +200,12 @@ function renderHeatmap(last365, t) {
 function renderSvg(mode, data) {
   const t = THEMES[mode];
   const W = 900;
-  const H = 304;
+  const H = 202;
 
   const totalNum = data.placeholder ? 0 : Math.max(1, Number(data.total));
-  const easyW = data.placeholder ? 0 : Math.max(4, Math.round((Number(data.easy) / totalNum) * 180));
-  const medW = data.placeholder ? 0 : Math.max(4, Math.round((Number(data.medium) / totalNum) * 180));
-  const hardW = data.placeholder ? 0 : Math.max(4, Math.round((Number(data.hard) / totalNum) * 180));
+  const easyW = data.placeholder ? 0 : Math.max(4, Math.round((Number(data.easy) / totalNum) * 112));
+  const medW = data.placeholder ? 0 : Math.max(4, Math.round((Number(data.medium) / totalNum) * 112));
+  const hardW = data.placeholder ? 0 : Math.max(4, Math.round((Number(data.hard) / totalNum) * 116));
 
   const statusText = data.placeholder
     ? "STATUS: PLACEHOLDER // SET LEETCODE_USERNAME"
@@ -208,7 +213,7 @@ function renderSvg(mode, data) {
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-labelledby="lc-title lc-desc">
   <title id="lc-title">LeetCode Telemetry — ${escapeXml(data.username)}</title>
-  <desc id="lc-desc">LeetCode solved counts, difficulty split, streaks, and 52-week submission heatmap.</desc>
+  <desc id="lc-desc">LeetCode solved counts, difficulty split, streaks, and recent 26-week submission heatmap.</desc>
   <defs>
     <style>${sharedFontCss()}</style>
   </defs>
@@ -218,62 +223,61 @@ function renderSvg(mode, data) {
 
   ${renderHudHeader(t, W, `[ LEETCODE ] // ${data.username}`, statusText, 246)}
 
-  <!-- Bento Row 1: Total Solved -->
-  <rect x="24" y="46" width="236" height="106" fill="${t.panelBg}" stroke="${t.border}"/>
-  <text x="42" y="68" class="mono" font-size="11" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.08em">TOTAL SOLVED</text>
-  <text x="42" y="114" class="sans" font-size="40" font-weight="600" fill="${t.textPrimary}">${escapeXml(data.total)}</text>
-  <rect x="42" y="126" width="96" height="16" fill="${t.hudBg}" stroke="${t.primary}" stroke-opacity="0.45"/>
-  <text x="90" y="137" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="${t.primary}">AC_VERIFIED</text>
+  <!-- Left Half: Stats & Difficulty Details -->
+  <rect x="24" y="46" width="419" height="140" fill="${t.panelBg}" stroke="${t.border}"/>
+  ${renderCornerBrackets(t, 24, 46, 419, 140, 9)}
 
-  <!-- Bento Row 1: Difficulty Split -->
-  <rect x="274" y="46" width="332" height="106" fill="${t.panelBg}" stroke="${t.border}"/>
-  <text x="292" y="68" class="mono" font-size="11" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.08em">DIFFICULTY SPLIT</text>
+  <text x="42" y="66" class="mono" font-size="10.5" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.06em">TOTAL SOLVED</text>
+  <text x="42" y="102" class="sans" font-size="34" font-weight="600" fill="${t.textPrimary}">${escapeXml(data.total)}</text>
 
-  <text x="292" y="90" class="mono" font-size="11" font-weight="600" fill="${t.primary}">EASY</text>
-  <rect x="358" y="81" width="180" height="8" fill="${t.track}"/>
-  <rect x="358" y="81" width="${easyW}" height="8" fill="${t.primary}"/>
-  <text x="588" y="90" text-anchor="end" class="mono" font-size="12" font-weight="600" fill="${t.textPrimary}">${escapeXml(data.easy)}</text>
+  <line x1="160" y1="58" x2="160" y2="108" stroke="${t.border}"/>
 
-  <text x="292" y="113" class="mono" font-size="11" font-weight="600" fill="${t.secondary}">MED</text>
-  <rect x="358" y="104" width="180" height="8" fill="${t.track}"/>
-  <rect x="358" y="104" width="${medW}" height="8" fill="${t.secondary}"/>
-  <text x="588" y="113" text-anchor="end" class="mono" font-size="12" font-weight="600" fill="${t.textPrimary}">${escapeXml(data.medium)}</text>
+  <text x="176" y="66" class="mono" font-size="10.5" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.06em">CUR_STREAK</text>
+  <text x="176" y="100" class="sans" font-size="26" font-weight="600" fill="${t.primary}">${escapeXml(data.currentStreak)}${data.placeholder ? "" : "d"}</text>
 
-  <text x="292" y="136" class="mono" font-size="11" font-weight="600" fill="${t.hard}">HARD</text>
-  <rect x="358" y="127" width="180" height="8" fill="${t.track}"/>
-  <rect x="358" y="127" width="${hardW}" height="8" fill="${t.hard}"/>
-  <text x="588" y="136" text-anchor="end" class="mono" font-size="12" font-weight="600" fill="${t.textPrimary}">${escapeXml(data.hard)}</text>
+  <line x1="302" y1="58" x2="302" y2="108" stroke="${t.border}"/>
 
-  <!-- Bento Row 1: Streaks -->
-  <rect x="620" y="46" width="256" height="106" fill="${t.panelBg}" stroke="${t.border}"/>
-  <text x="638" y="68" class="mono" font-size="11" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.08em">STREAK TELEMETRY</text>
+  <text x="318" y="66" class="mono" font-size="10.5" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.06em">MAX_STREAK</text>
+  <text x="318" y="100" class="sans" font-size="26" font-weight="600" fill="${t.secondary}">${escapeXml(data.longestStreak)}${data.placeholder ? "" : "d"}</text>
 
-  <text x="638" y="102" class="sans" font-size="26" font-weight="600" fill="${t.primary}">${escapeXml(data.currentStreak)}${data.placeholder ? "" : "d"}</text>
-  <text x="638" y="119" class="mono" font-size="10" font-weight="600" fill="${t.textSecondary}">CURRENT</text>
+  <line x1="42" y1="118" x2="425" y2="118" stroke="${t.border}"/>
 
-  <line x1="744" y1="80" x2="744" y2="136" stroke="${t.border}"/>
+  <!-- Difficulty Split (3 compact columns) -->
+  <text x="42" y="140" class="mono" font-size="10.5" font-weight="600" fill="${t.primary}">EASY</text>
+  <text x="154" y="140" text-anchor="end" class="mono" font-size="11.5" font-weight="600" fill="${t.textPrimary}">${escapeXml(data.easy)}</text>
+  <rect x="42" y="150" width="112" height="7" fill="${t.track}"/>
+  <rect x="42" y="150" width="${easyW}" height="7" fill="${t.primary}"/>
 
-  <text x="762" y="102" class="sans" font-size="26" font-weight="600" fill="${t.secondary}">${escapeXml(data.longestStreak)}${data.placeholder ? "" : "d"}</text>
-  <text x="762" y="119" class="mono" font-size="10" font-weight="600" fill="${t.textSecondary}">LONGEST</text>
+  <text x="176" y="140" class="mono" font-size="10.5" font-weight="600" fill="${t.secondary}">MED</text>
+  <text x="288" y="140" text-anchor="end" class="mono" font-size="11.5" font-weight="600" fill="${t.textPrimary}">${escapeXml(data.medium)}</text>
+  <rect x="176" y="150" width="112" height="7" fill="${t.track}"/>
+  <rect x="176" y="150" width="${medW}" height="7" fill="${t.secondary}"/>
 
-  <text x="638" y="140" class="mono" font-size="10" font-weight="600" fill="${t.textSecondary}">ACTIVE_1Y: ${escapeXml(data.activeDaysYear)} DAYS</text>
+  <text x="310" y="140" class="mono" font-size="10.5" font-weight="600" fill="${t.hard}">HARD</text>
+  <text x="426" y="140" text-anchor="end" class="mono" font-size="11.5" font-weight="600" fill="${t.textPrimary}">${escapeXml(data.hard)}</text>
+  <rect x="310" y="150" width="116" height="7" fill="${t.track}"/>
+  <rect x="310" y="150" width="${hardW}" height="7" fill="${t.hard}"/>
 
-  <!-- Bento Row 2: 52-Week Activity Heatmap -->
-  <rect x="24" y="164" width="852" height="122" fill="${t.panelBg}" stroke="${t.border}"/>
-  <text x="42" y="182" class="mono" font-size="11" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.08em">SUBMISSION MATRIX (LAST 52 WEEKS)</text>
+  <text x="42" y="175" class="mono" font-size="9.5" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.05em">DIFFICULTY_SPLIT  •  AC_VERIFIED</text>
 
-  <g transform="translate(766, 173)">
-    <text x="-8" y="8" text-anchor="end" class="mono" font-size="10" fill="${t.textSecondary}">LESS</text>
-    <rect x="0" y="0" width="9" height="9" fill="${t.heat[0]}"/>
-    <rect x="12" y="0" width="9" height="9" fill="${t.heat[1]}"/>
-    <rect x="24" y="0" width="9" height="9" fill="${t.heat[2]}"/>
-    <rect x="36" y="0" width="9" height="9" fill="${t.heat[3]}"/>
-    <rect x="48" y="0" width="9" height="9" fill="${t.heat[4]}"/>
-    <text x="64" y="8" class="mono" font-size="10" fill="${t.textSecondary}">MORE</text>
+  <!-- Right Half: Recent 26-Week Heatmap -->
+  <rect x="457" y="46" width="419" height="140" fill="${t.panelBg}" stroke="${t.border}"/>
+  ${renderCornerBrackets(t, 457, 46, 419, 140, 9)}
+
+  <text x="475" y="66" class="mono" font-size="10.5" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.06em">MATRIX (RECENT 26W)</text>
+
+  <g transform="translate(765, 57)">
+    <text x="-6" y="8" text-anchor="end" class="mono" font-size="9.5" fill="${t.textSecondary}">LESS</text>
+    <rect x="0" y="0" width="8" height="8" fill="${t.heat[0]}"/>
+    <rect x="11" y="0" width="8" height="8" fill="${t.heat[1]}"/>
+    <rect x="22" y="0" width="8" height="8" fill="${t.heat[2]}"/>
+    <rect x="33" y="0" width="8" height="8" fill="${t.heat[3]}"/>
+    <rect x="44" y="0" width="8" height="8" fill="${t.heat[4]}"/>
+    <text x="58" y="8" class="mono" font-size="9.5" fill="${t.textSecondary}">MORE</text>
   </g>
 
   <g>
-    ${renderHeatmap(data.last365, t)}
+    ${renderRecentHeatmap(data.last365, t)}
   </g>
 </svg>
 `;
