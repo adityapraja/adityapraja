@@ -198,6 +198,10 @@ function simulateAttempt(bricks, speed, angleDeg) {
   const brickHits = [];
   const paddleHits = [];
   const wallHits = []; // { side: 'left'|'right'|'top', t, pos }
+  const catBats = []; // { t, x, y }
+  const catSamples = []; // { t, x, y, facing }
+  let catPounce = null; // { t, x, y }
+  const scatterInfo = new Array(bricks.length).fill(null);
   let powerUp = null; // { spawnT, spawnX, spawnY, catchT, endT }
 
   let broken = 0;
@@ -209,6 +213,23 @@ function simulateAttempt(bricks, speed, angleDeg) {
   const topWall = FIELD.y + BALL_R + 2;
   const paddleTop = PADDLE.y - BALL_R;
 
+  const T_CAT_ENTER = 3.8;
+  const T_CAT_READY = 4.5;
+  const T_CAT_POUNCE_START = 7.4;
+  const T_CAT_POUNCE_PEAK = 7.95;
+  const T_CAT_LAND = 8.95;
+  const T_CAT_EXIT = 9.6;
+  const T_CAT_GONE = 10.45;
+  const CAT_W = 48; // 15 * 3.2
+  const CAT_BASE_Y = PADDLE.y - 38;
+  const MATRIX_MID_Y = FIELD.y + 62;
+  let catX = FIELD.x + FIELD.w + 12;
+  let catY = CAT_BASE_Y;
+  let catFacing = -1; // -1 = left, 1 = right
+  let lastCatBatT = -1;
+  let lastCatSampleT = -1;
+  let pounceTargetX = FIELD.x + FIELD.w / 2;
+
   let curPaddleW = PADDLE.w;
   let px = clamp(bx - curPaddleW / 2, FIELD.x + 8, FIELD.x + FIELD.w - curPaddleW - 8);
   const vertices = [{ t: 0, x: bx, y: by, px, pw: curPaddleW }];
@@ -218,6 +239,103 @@ function simulateAttempt(bricks, speed, angleDeg) {
     const t = s * dt;
     bx += vx * dt;
     by += vy * dt;
+
+    // Cat state machine: trots in -> bats ball on floor -> leaps into matrix to catch ball & scatter bricks -> lands & exits
+    if (t >= T_CAT_ENTER && t < T_CAT_READY) {
+      const p = (t - T_CAT_ENTER) / (T_CAT_READY - T_CAT_ENTER);
+      catX = FIELD.x + FIELD.w + 10 - p * 170;
+      catY = CAT_BASE_Y - Math.abs(Math.sin(t * 16)) * 4;
+      catFacing = -1;
+    } else if (t >= T_CAT_READY && t < T_CAT_POUNCE_START) {
+      const targetCatX = clamp(bx - CAT_W / 2, FIELD.x + 24, FIELD.x + FIELD.w - CAT_W - 24);
+      const dxCat = targetCatX - catX;
+      if (Math.abs(dxCat) > 2) catFacing = dxCat >= 0 ? 1 : -1;
+      catX += clamp(dxCat, -320 * dt, 320 * dt);
+      const hop = lastCatBatT > 0 && t - lastCatBatT < 0.28 ? Math.sin(((t - lastCatBatT) / 0.28) * Math.PI) * 11 : 0;
+      const trot = Math.abs(dxCat) > 6 ? Math.abs(Math.sin(t * 16)) * 3 : 0;
+      catY = CAT_BASE_Y - hop - trot;
+
+      if (
+        vy > 0 &&
+        t - lastCatBatT >= 0.45 &&
+        by >= CAT_BASE_Y - 22 &&
+        by <= PADDLE.y - BALL_R - 2 &&
+        Math.abs(bx - (catX + CAT_W / 2)) <= 38
+      ) {
+        const curSpeed = Math.hypot(vx, vy);
+        const batAngle = clamp(((bx - (catX + CAT_W / 2)) / 38) * 0.75 + Math.sin(t * 5) * 0.2, -0.85, 0.85);
+        vx = Math.sin(batAngle) * curSpeed;
+        vy = -Math.cos(batAngle) * curSpeed;
+        if (Math.abs(vx) < 110) vx = (vx >= 0 ? 1 : -1) * 110;
+        lastCatBatT = t;
+        catBats.push({ t, x: catX, y: catY });
+        vertices.push({ t, x: bx, y: by, px, pw: curPaddleW });
+        lastSampleT = t;
+      }
+      pounceTargetX = clamp(bx - CAT_W / 2, FIELD.x + 120, FIELD.x + FIELD.w - CAT_W - 120);
+    } else if (t >= T_CAT_POUNCE_START && t < T_CAT_POUNCE_PEAK) {
+      // Leap upward into the dot matrix toward the ball
+      const p = (t - T_CAT_POUNCE_START) / (T_CAT_POUNCE_PEAK - T_CAT_POUNCE_START);
+      const ease = 1 - Math.pow(1 - p, 2);
+      const targetX = clamp(bx - CAT_W / 2, FIELD.x + 100, FIELD.x + FIELD.w - CAT_W - 100);
+      catX += clamp(targetX - catX, -380 * dt, 380 * dt);
+      catY = CAT_BASE_Y + (MATRIX_MID_Y - CAT_BASE_Y) * ease;
+      catFacing = targetX >= catX ? 1 : -1;
+
+      // Trigger pounce catch & matrix scatter once inside the matrix near the ball or at peak
+      if (!catPounce && (p >= 0.96 || (catY <= MATRIX_MID_Y + 26 && Math.hypot(bx - (catX + CAT_W / 2), by - (catY + 14)) <= 56))) {
+        catPounce = { t, x: catX + CAT_W / 2, y: catY + 14 };
+        catBats.push({ t, x: catX, y: catY });
+        // Catch/deflect ball cleanly downward-sideways
+        const curSpeed = Math.hypot(vx, vy);
+        vx = (catX + CAT_W / 2 > FIELD.x + FIELD.w / 2 ? -0.65 : 0.65) * curSpeed;
+        vy = 0.76 * curSpeed;
+        vertices.push({ t, x: bx, y: by, px, pw: curPaddleW });
+        lastSampleT = t;
+
+        // Scatter all remaining unhit bricks radially outward from the cat!
+        for (let i = 0; i < bricks.length; i++) {
+          if (!alive[i]) continue;
+          alive[i] = false;
+          const b = bricks[i];
+          const dx = b.cx - catPounce.x;
+          const dy = b.cy - catPounce.y;
+          const dist = Math.max(12, Math.hypot(dx, dy));
+          const delay = Math.min(0.28, (dist / 420) * 0.24);
+          const kick = 34 + (i % 5) * 8;
+          const st = Math.min(T_PLAY - 0.55, t + delay);
+          hitTimes[i] = st;
+          scatterInfo[i] = {
+            t: st,
+            dx: (dx / dist) * kick,
+            dy: (dy / dist) * kick - 10,
+          };
+          brickHits.push({ idx: i, t: st, cx: b.cx, cy: b.cy, scattered: true });
+          broken++;
+        }
+      }
+    } else if (t >= T_CAT_POUNCE_PEAK && t < T_CAT_LAND) {
+      // Drop smoothly back to the floor after scattering the matrix
+      const p = (t - T_CAT_POUNCE_PEAK) / (T_CAT_LAND - T_CAT_POUNCE_PEAK);
+      const easeIn = p * p;
+      catY = MATRIX_MID_Y + (CAT_BASE_Y - MATRIX_MID_Y) * easeIn;
+    } else if (t >= T_CAT_LAND && t < T_CAT_EXIT) {
+      // Idle proud bounce on floor
+      catY = CAT_BASE_Y - Math.abs(Math.sin((t - T_CAT_LAND) * 10)) * 3;
+    } else if (t >= T_CAT_EXIT && t <= T_CAT_GONE) {
+      const p = (t - T_CAT_EXIT) / (T_CAT_GONE - T_CAT_EXIT);
+      catX = catX + (FIELD.x + FIELD.w + 18 - catX) * Math.min(1, p * 0.18 + dt * 5.5);
+      catY = CAT_BASE_Y - Math.abs(Math.sin(t * 16)) * 4;
+      catFacing = 1;
+    } else if (t > T_CAT_GONE) {
+      catX = FIELD.x + FIELD.w + 18;
+      catY = CAT_BASE_Y;
+    }
+
+    if (t >= T_CAT_ENTER && t <= T_CAT_GONE && (t - lastCatSampleT >= 0.085 || t === lastCatBatT || (catPounce && t === catPounce.t))) {
+      catSamples.push({ t, x: catX, y: catY, facing: catFacing });
+      lastCatSampleT = t;
+    }
 
     // Power-up expiry
     if (powerUp && powerUp.catchT !== null && t >= powerUp.endT && curPaddleW !== PADDLE.w) {
@@ -349,9 +467,13 @@ function simulateAttempt(bricks, speed, angleDeg) {
     broken,
     total: bricks.length,
     hitTimes,
+    scatterInfo,
     brickHits,
     paddleHits,
     wallHits,
+    catBats,
+    catPounce,
+    catSamples,
     powerUp,
     vertices,
   };
@@ -364,12 +486,14 @@ function runBestSimulation(litBricks) {
   for (const speed of speeds) {
     for (const angle of angles) {
       const sim = simulateAttempt(litBricks, speed, angle);
-      if (!best || sim.broken > best.broken) {
+      const normalBroken = sim.brickHits.filter((h) => !h.scattered).length;
+      const score = normalBroken + (sim.catPounce ? 25 : 0) + Math.min(3, sim.catBats.length) * 3;
+      const bestNormal = best ? best.brickHits.filter((h) => !h.scattered).length : 0;
+      const bestScore = best ? bestNormal + (best.catPounce ? 25 : 0) + Math.min(3, best.catBats.length) * 3 : -1;
+      if (!best || score > bestScore) {
         best = sim;
       }
-      if (best.broken === best.total) break;
     }
-    if (best && best.broken === best.total) break;
   }
   return best;
 }
@@ -499,10 +623,43 @@ function buildTrackAttributes(sim) {
   };
 }
 
-function brickAnimationXml(hitTime, colRatio, t) {
+function brickAnimationXml(c, hitTime, scatter, colRatio, t) {
   const dur = `${T_TOTAL}s`;
   const rebuildStart = T_REBUILD_START + colRatio * 0.35;
   const rebuildEnd = Math.min(T_REBUILD_END + 0.15, rebuildStart + 0.35);
+
+  if (scatter) {
+    const t0 = Math.max(0.01, scatter.t - 0.005);
+    const tEnd = Math.min(T_PLAY - 0.05, scatter.t + 0.42);
+    const tReset = Math.max(tEnd + 0.05, rebuildStart - 0.15);
+    const op = sanitizeKeyframes([
+      [0, "1"],
+      [t0 / T_TOTAL, "1"],
+      [tEnd / T_TOTAL, "0"],
+      [rebuildStart / T_TOTAL, "0"],
+      [rebuildEnd / T_TOTAL, "1"],
+      [1, "1"],
+    ]);
+    const xs = sanitizeKeyframes([
+      [0, fmt(c.x)],
+      [t0 / T_TOTAL, fmt(c.x)],
+      [tEnd / T_TOTAL, fmt(c.x + scatter.dx)],
+      [tReset / T_TOTAL, fmt(c.x)],
+      [1, fmt(c.x)],
+    ]);
+    const ys = sanitizeKeyframes([
+      [0, fmt(c.y)],
+      [t0 / T_TOTAL, fmt(c.y)],
+      [tEnd / T_TOTAL, fmt(c.y + scatter.dy)],
+      [tReset / T_TOTAL, fmt(c.y)],
+      [1, fmt(c.y)],
+    ]);
+    return (
+      `<animate attributeName="opacity" dur="${dur}" repeatCount="indefinite" keyTimes="${op.keyTimes}" values="${op.values}"/>` +
+      `<animate attributeName="x" dur="${dur}" repeatCount="indefinite" keyTimes="${xs.keyTimes}" values="${xs.values}"/>` +
+      `<animate attributeName="y" dur="${dur}" repeatCount="indefinite" keyTimes="${ys.keyTimes}" values="${ys.values}"/>`
+    );
+  }
 
   if (hitTime !== null && hitTime < T_PLAY - 0.15) {
     const tPre = Math.max(0.01, hitTime - 0.005);
@@ -558,8 +715,9 @@ function buildShatterSparksXml(brickHits, t) {
   ];
 
   const nodes = [];
-  for (let i = 0; i < brickHits.length; i++) {
-    const hit = brickHits[i];
+  const normalHits = brickHits.filter((h) => !h.scattered);
+  for (let i = 0; i < normalHits.length; i++) {
+    const hit = normalHits[i];
     if (hit.t >= T_PLAY - 0.25) continue;
     const t0 = Math.max(0.005, hit.t - 0.005);
     const tEnd = Math.min(T_PLAY, hit.t + 0.28);
@@ -605,20 +763,31 @@ function buildShatterSparksXml(brickHits, t) {
 
 function buildScoreHudXml(brickHits, totalBricks, t) {
   const dur = `${T_TOTAL}s`;
-  const hits = brickHits.filter((h) => h.t < T_PLAY - 0.15).sort((a, b) => a.t - b.t);
+  const rawHits = brickHits.filter((h) => h.t < T_PLAY - 0.15).sort((a, b) => a.t - b.t);
+  // Thin out rapid scatter ticks (>= 0.04s apart) while always keeping the final cleared total
+  const states = [];
+  let lastT = -1;
+  for (let i = 0; i < rawHits.length; i++) {
+    const h = rawHits[i];
+    const isLast = i === rawHits.length - 1;
+    if (isLast || h.t - lastT >= 0.045) {
+      states.push({ t: h.t, count: i + 1 });
+      lastT = h.t;
+    }
+  }
+
   const fmtState = (k) => {
     const score = String(k * 10).padStart(4, "0");
     const left = String(totalBricks - k).padStart(2, "0");
     return `SCORE: ${score}  •  BRICKS: ${left}/${totalBricks}  •  LIVE`;
   };
 
-  if (hits.length === 0) {
+  if (states.length === 0) {
     return `<text x="852" y="15" text-anchor="end" class="mono" font-size="11" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.06em">${fmtState(0)}</text>`;
   }
 
   const lines = [];
-  // State 0: active before first hit and after rebuild
-  const firstKt = hits[0].t / T_TOTAL;
+  const firstKt = states[0].t / T_TOTAL;
   const resetKt = T_REBUILD_END / T_TOTAL;
   const s0 = sanitizeKeyframes([
     [0, "1"],
@@ -633,9 +802,9 @@ function buildScoreHudXml(brickHits, totalBricks, t) {
       `</text>`
   );
 
-  for (let k = 1; k <= hits.length; k++) {
-    const startKt = hits[k - 1].t / T_TOTAL;
-    const endKt = k < hits.length ? hits[k].t / T_TOTAL : resetKt;
+  for (let i = 0; i < states.length; i++) {
+    const startKt = states[i].t / T_TOTAL;
+    const endKt = i + 1 < states.length ? states[i + 1].t / T_TOTAL : resetKt;
     if (endKt <= startKt + 0.0001) continue;
     const sk = sanitizeKeyframes([
       [0, "0"],
@@ -645,7 +814,7 @@ function buildScoreHudXml(brickHits, totalBricks, t) {
     ]);
     lines.push(
       `<text x="852" y="15" text-anchor="end" class="mono" font-size="11" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.06em" opacity="0">` +
-        `${fmtState(k)}` +
+        `${fmtState(states[i].count)}` +
         `<animate attributeName="opacity" calcMode="discrete" dur="${dur}" repeatCount="indefinite" keyTimes="${sk.keyTimes}" values="${sk.values}"/>` +
         `</text>`
     );
@@ -767,6 +936,132 @@ function buildPowerUpXml(powerUp, t) {
   </g>`;
 }
 
+function buildPixelCatXml(sim, t) {
+  if (!sim.catSamples.length) return "";
+  const dur = `${T_TOTAL}s`;
+  const ps = 3.2; // pixel size -> 48 x 35.2 (slightly bigger cat)
+
+  const CAT_GRID = [
+    ".B.....B.......",
+    ".BS...SB.......",
+    ".BBBBBBB.......",
+    ".BBEBEBB.......",
+    ".BBBBBBB.......",
+    "..SSSSS........",
+    "..BBBBBBBB.....",
+    "..BBBBBBBBBB...",
+    "..BBBBBBBBB....",
+    "..BB....BB.....",
+    "..PP....PP.....",
+  ];
+
+  const colorMap = {
+    B: t.ball,
+    S: t.secondary,
+    E: t.primary,
+    P: t.primary,
+  };
+
+  // Merge contiguous horizontal pixels of the same color to minimize SVG nodes
+  const bodyRects = [];
+  for (let r = 0; r < CAT_GRID.length; r++) {
+    const row = CAT_GRID[r];
+    let c = 0;
+    while (c < row.length) {
+      const ch = row[c];
+      if (ch === ".") {
+        c++;
+        continue;
+      }
+      let end = c + 1;
+      while (end < row.length && row[end] === ch) end++;
+      bodyRects.push(
+        `<rect x="${fmt(c * ps)}" y="${fmt(r * ps)}" width="${fmt((end - c) * ps)}" height="${fmt(ps)}" fill="${colorMap[ch]}"/>`
+      );
+      c = end;
+    }
+  }
+
+  // Translation track across entire loop (parked offscreen right before 3.8s and after 10.45s)
+  const offX = fmt(FIELD.x + FIELD.w + 18);
+  const baseCatY = fmt(PADDLE.y - 38);
+  const transPairs = [
+    [0, `${offX},${baseCatY}`],
+    [(sim.catSamples[0].t - 0.02) / T_TOTAL, `${offX},${baseCatY}`],
+  ];
+  for (const s of sim.catSamples) {
+    transPairs.push([s.t / T_TOTAL, `${fmt(s.x)},${fmt(s.y)}`]);
+  }
+  const lastS = sim.catSamples[sim.catSamples.length - 1];
+  transPairs.push([Math.min(0.99, (lastS.t + 0.05) / T_TOTAL), `${offX},${baseCatY}`]);
+  transPairs.push([1, `${offX},${baseCatY}`]);
+  const transTrack = sanitizeKeyframes(transPairs);
+
+  // Opacity envelope: visible 3.8s .. 10.45s
+  const opTrack = sanitizeKeyframes([
+    [0, "0"],
+    [3.78 / T_TOTAL, "0"],
+    [3.85 / T_TOTAL, "1"],
+    [10.35 / T_TOTAL, "1"],
+    [10.48 / T_TOTAL, "0"],
+    [1, "0"],
+  ]);
+
+  // Swatting paw animation synced to catBats
+  const pawPairs = [[0, fmt(6 * ps)]];
+  const popPairs = [[0, "0"]];
+  for (const bat of sim.catBats) {
+    const pre = Math.max(4.05, bat.t - 0.05);
+    const peak = bat.t + 0.04;
+    const post = Math.min(10.4, bat.t + 0.24);
+    if (pre / T_TOTAL > pawPairs[pawPairs.length - 1][0] + 0.002) {
+      pawPairs.push([pre / T_TOTAL, fmt(6 * ps)]);
+      pawPairs.push([peak / T_TOTAL, fmt(1.5 * ps)]);
+      pawPairs.push([post / T_TOTAL, fmt(6 * ps)]);
+    }
+    const popEnd = Math.min(10.4, bat.t + 0.65);
+    if (bat.t / T_TOTAL > popPairs[popPairs.length - 1][0] + 0.002) {
+      popPairs.push([Math.max(4.05, bat.t - 0.01) / T_TOTAL, "0"]);
+      popPairs.push([(bat.t + 0.03) / T_TOTAL, "1"]);
+      popPairs.push([popEnd / T_TOTAL, "0"]);
+    }
+  }
+  pawPairs.push([1, fmt(6 * ps)]);
+  popPairs.push([1, "0"]);
+  const pawYTrack = sanitizeKeyframes(pawPairs);
+  const popOpTrack = sanitizeKeyframes(popPairs);
+
+  return `<g opacity="0">
+    <animate attributeName="opacity" dur="${dur}" repeatCount="indefinite" keyTimes="${opTrack.keyTimes}" values="${opTrack.values}"/>
+    <g transform="translate(${offX},${baseCatY})">
+      <animateTransform attributeName="transform" type="translate" dur="${dur}" repeatCount="indefinite" keyTimes="${transTrack.keyTimes}" values="${transTrack.values}"/>
+      <!-- Cat Pixel Body -->
+      ${bodyRects.join("\n      ")}
+      <!-- Wagging Tail Frame A / B -->
+      <g>
+        <rect x="${fmt(12 * ps)}" y="${fmt(5 * ps)}" width="${fmt(2 * ps)}" height="${fmt(2 * ps)}" fill="${t.ball}"/>
+        <rect x="${fmt(13 * ps)}" y="${fmt(4 * ps)}" width="${fmt(2 * ps)}" height="${fmt(1 * ps)}" fill="${t.secondary}"/>
+        <animate attributeName="opacity" calcMode="discrete" values="1;0;1" dur="0.48s" repeatCount="indefinite"/>
+      </g>
+      <g opacity="0">
+        <rect x="${fmt(11 * ps)}" y="${fmt(4 * ps)}" width="${fmt(2 * ps)}" height="${fmt(3 * ps)}" fill="${t.ball}"/>
+        <rect x="${fmt(10 * ps)}" y="${fmt(3 * ps)}" width="${fmt(2 * ps)}" height="${fmt(1 * ps)}" fill="${t.secondary}"/>
+        <animate attributeName="opacity" calcMode="discrete" values="0;1;0" dur="0.48s" repeatCount="indefinite"/>
+      </g>
+      <!-- Swatting Front Paw -->
+      <rect x="${fmt(0 * ps)}" y="${fmt(6 * ps)}" width="${fmt(2 * ps)}" height="${fmt(2 * ps)}" fill="${t.primary}">
+        <animate attributeName="y" dur="${dur}" repeatCount="indefinite" keyTimes="${pawYTrack.keyTimes}" values="${pawYTrack.values}"/>
+      </rect>
+      <!-- Reaction Badge on Swat -->
+      <g opacity="0" transform="translate(-4, -18)">
+        <animate attributeName="opacity" dur="${dur}" repeatCount="indefinite" keyTimes="${popOpTrack.keyTimes}" values="${popOpTrack.values}"/>
+        <rect x="0" y="0" width="44" height="14" fill="${t.hudBg}" stroke="${t.primary}" stroke-width="1"/>
+        <text x="22" y="10" text-anchor="middle" class="mono" font-size="8.5" font-weight="600" fill="${t.textPrimary}">^._.^</text>
+      </g>
+    </g>
+  </g>`;
+}
+
 function renderSvg(mode, matrix, sim, track) {
   const t = THEMES[mode];
   const dur = `${T_TOTAL}s`;
@@ -789,8 +1084,9 @@ function renderSvg(mode, matrix, sim, track) {
   const litXml = litBricks
     .map((c, idx) => {
       const hitTime = sim.hitTimes[idx];
+      const scatter = sim.scatterInfo[idx];
       const colRatio = c.col / Math.max(1, matrix.totalCols - 1);
-      const anim = brickAnimationXml(hitTime, colRatio, t);
+      const anim = brickAnimationXml(c, hitTime, scatter, colRatio, t);
       return `<rect x="${fmt(c.x)}" y="${fmt(c.y)}" width="${fmt(c.w)}" height="${fmt(c.h)}" fill="${t.primary}">${anim}</rect>`;
     })
     .join("\n      ");
@@ -800,6 +1096,7 @@ function renderSvg(mode, matrix, sim, track) {
   const paddlePulseXml = buildPaddlePulseXml(sim.paddleHits, t);
   const wallPulsesXml = buildWallPulsesXml(sim.wallHits, t);
   const powerUpXml = buildPowerUpXml(sim.powerUp, t);
+  const catXml = buildPixelCatXml(sim, t);
 
   const startX = FIELD.x + FIELD.w / 2;
   const startY = PADDLE.y - BALL_R - 1;
@@ -825,6 +1122,9 @@ function renderSvg(mode, matrix, sim, track) {
     <style>
       .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
     </style>
+    <clipPath id="field-clip-${mode}">
+      <rect x="${FIELD.x + 1}" y="${FIELD.y + 1}" width="${FIELD.w - 2}" height="${FIELD.h - 2}"/>
+    </clipPath>
     <radialGradient id="playfield-glow-${mode}" cx="50%" cy="42%" r="60%">
       <stop offset="0%" stop-color="${t.primary}" stop-opacity="${mode === "dark" ? "0.08" : "0.05"}"/>
       <stop offset="70%" stop-color="${t.secondary}" stop-opacity="${mode === "dark" ? "0.04" : "0.02"}"/>
@@ -882,6 +1182,11 @@ function renderSvg(mode, matrix, sim, track) {
   <!-- Falling [+W] Power-Up -->
   ${powerUpXml}
 
+  <!-- Pixel Cat Playing With Ball (clipped to playfield) -->
+  <g clip-path="url(#field-clip-${mode})">
+    ${catXml}
+  </g>
+
   <!-- Sharp Paddle with Bounce Pulse & Power-Up Widen -->
   <rect x="${fmt(startPx)}" y="${PADDLE.y}" width="${PADDLE.w}" height="${PADDLE.h}" fill="${t.paddle}">
     <animate attributeName="x" dur="${dur}" repeatCount="indefinite" keyTimes="${track.keyTimes}" values="${track.pxVals}"/>
@@ -925,7 +1230,7 @@ function main() {
     console.log(`Wrote ${outPath} (${sizeKb} KB)`);
   }
   console.log(
-    `Simulated "${HERO_NAME}": ${sim.broken}/${sim.total} bricks broken in ${T_PLAY}s (${sim.vertices.length} keyframes, powerUp=${sim.powerUp?.catchT ? `caught@${sim.powerUp.catchT.toFixed(2)}s` : "none"})`
+    `Simulated "${HERO_NAME}": ${sim.broken}/${sim.total} bricks broken in ${T_PLAY}s (${sim.vertices.length} keyframes, catBats=${sim.catBats.length}, pounce=${sim.catPounce ? sim.catPounce.t.toFixed(2) + "s" : "none"}, powerUp=${sim.powerUp?.catchT ? `caught@${sim.powerUp.catchT.toFixed(2)}s` : "none"})`
   );
 }
 
