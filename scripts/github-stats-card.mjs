@@ -81,9 +81,10 @@ async function fetchViaGraphQL(username, token) {
     query($login: String!) {
       user(login: $login) {
         followers { totalCount }
-        repositories(ownerAffiliations: OWNER, isFork: false, first: 100) {
+        repositories(ownerAffiliations: OWNER, isFork: false, first: 100, orderBy: { field: PUSHED_AT, direction: DESC }) {
           totalCount
           nodes {
+            name
             stargazerCount
             languages(first: 6, orderBy: { field: SIZE, direction: DESC }) {
               edges {
@@ -138,6 +139,7 @@ async function fetchViaGraphQL(username, token) {
 
   return {
     username,
+    latestPushRepo: repos[0]?.name || username,
     followers: u.followers.totalCount,
     publicRepos: u.repositories.totalCount,
     stars,
@@ -159,6 +161,7 @@ async function fetchViaPublic(username) {
   ]);
 
   const ownRepos = repos.filter((r) => !r.fork);
+  const byPushed = [...ownRepos].sort((a, b) => (b.pushed_at || "").localeCompare(a.pushed_at || ""));
   const stars = ownRepos.reduce((acc, r) => acc + (r.stargazers_count || 0), 0);
 
   // Sum primary language sizes across own repos (weighted by repo size KB when languages API isn't called per-repo)
@@ -199,6 +202,7 @@ async function fetchViaPublic(username) {
 
   return {
     username,
+    latestPushRepo: byPushed[0]?.name || username,
     followers: user.followers || 0,
     publicRepos: user.public_repos || ownRepos.length,
     stars,
@@ -244,11 +248,15 @@ function buildWaveformPath(weeklyTotals, x, y, w, h) {
 
   const area = `${line} L ${last.x.toFixed(1)} ${(y + h).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(y + h).toFixed(1)} Z`;
 
-  // Pick top 3 peaks for subtle secondary accent markers
-  const peaks = [...coords]
-    .sort((a, b) => b.v - a.v)
-    .slice(0, 3)
-    .filter((p) => p.v > 0);
+  // Pick up to 3 well-spaced top peaks so numeric callouts never collide
+  const sorted = [...coords].filter((p) => p.v > 0).sort((a, b) => b.v - a.v);
+  const peaks = [];
+  for (const p of sorted) {
+    if (peaks.every((q) => Math.abs(p.x - q.x) >= 48)) {
+      peaks.push(p);
+      if (peaks.length === 3) break;
+    }
+  }
 
   return { line, area, peaks, maxVal };
 }
@@ -262,7 +270,7 @@ function renderSvg(mode, stats) {
   const activeDays = stats.days.filter((d) => d.count > 0).length;
   const langs = topLanguages(stats.langBytes, 5);
   const langColors = [t.primary, t.secondary, t.amber, t.cyan, t.hard];
-  const wave = buildWaveformPath(stats.weeklyTotals, 42, 232, 816, 98);
+  const wave = buildWaveformPath(stats.weeklyTotals, 42, 240, 816, 92);
   const updatedAt = new Date().toISOString().slice(0, 10);
 
   // Stacked language bar segments (width 266)
@@ -292,10 +300,12 @@ function renderSvg(mode, stats) {
     .join("\n  ");
 
   const peakDots = wave.peaks
-    .map(
-      (p) =>
-        `<rect x="${(p.x - 3).toFixed(1)}" y="${(p.y - 3).toFixed(1)}" width="6" height="6" fill="${t.secondary}" stroke="${t.panelBg}" stroke-width="1.5"/>`
-    )
+    .map((p) => {
+      const anchor = p.x > 836 ? "end" : p.x < 62 ? "start" : "middle";
+      const labelY = Math.max(228, p.y - 9);
+      return `<rect x="${(p.x - 3).toFixed(1)}" y="${(p.y - 3).toFixed(1)}" width="6" height="6" fill="${t.secondary}" stroke="${t.panelBg}" stroke-width="1.5"/>
+  <text x="${p.x.toFixed(1)}" y="${labelY.toFixed(1)}" text-anchor="${anchor}" class="mono" font-size="10" font-weight="600" fill="${t.textPrimary}">${p.v}</text>`;
+    })
     .join("\n  ");
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-labelledby="gh-title gh-desc">
@@ -312,7 +322,7 @@ function renderSvg(mode, stats) {
   <!-- Outer System Interface Container -->
   <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" fill="${t.bg}" stroke="${t.border}"/>
 
-  ${renderHudHeader(t, W, `[ GITHUB ] // ${stats.username}`, `SYNC: ${updatedAt}  •  INDEX: #0402  •  ONLINE`, 238)}
+  ${renderHudHeader(t, W, `[ GITHUB ] // ${stats.username}`, `LATEST_PUSH: ${stats.latestPushRepo}  •  SYNC: ${updatedAt}  •  ONLINE`, 238)}
 
   <!-- Bento Row 1, Card 1: Contributions & Streaks -->
   <rect x="24" y="46" width="248" height="122" fill="${t.panelBg}" stroke="${t.border}"/>
@@ -356,9 +366,9 @@ function renderSvg(mode, stats) {
   <text x="803" y="203" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="${t.primary}">PEAK: ${wave.maxVal}/WK</text>
 
   <!-- Horizontal Reference Gridlines -->
-  <line x1="42" y1="232" x2="858" y2="232" stroke="${t.border}" stroke-dasharray="3 4"/>
-  <line x1="42" y1="281" x2="858" y2="281" stroke="${t.border}" stroke-dasharray="3 4"/>
-  <line x1="42" y1="330" x2="858" y2="330" stroke="${t.border}"/>
+  <line x1="42" y1="240" x2="858" y2="240" stroke="${t.border}" stroke-dasharray="3 4"/>
+  <line x1="42" y1="286" x2="858" y2="286" stroke="${t.border}" stroke-dasharray="3 4"/>
+  <line x1="42" y1="332" x2="858" y2="332" stroke="${t.border}"/>
 
   <!-- Area + Waveform Line -->
   <path d="${wave.area}" fill="url(#gh-wave-grad-${mode})"/>

@@ -80,11 +80,14 @@ async function fetchRepoMeta(owner, repo) {
 function renderAboutTerminalSvg(mode) {
   const t = SYS_THEMES[mode];
   const W = 900;
-  const H = 236;
+  const H = 256;
+
+  const reveal = (delay) =>
+    `<animate attributeName="opacity" from="0" to="1" begin="${delay}s" dur="0.16s" fill="freeze"/>`;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-labelledby="about-title about-desc">
   <title id="about-title">adityapraja — Terminal whoami</title>
-  <desc id="about-desc">Terminal output for whoami and profile configuration: Aditya Prajapati — Full-stack by day, sudo by night.</desc>
+  <desc id="about-desc">Animated boot sequence terminal showing whoami and sys.profile for Aditya Prajapati on Arch Linux.</desc>
   <defs>
     <style>${sharedFontCss()}</style>
   </defs>
@@ -98,43 +101,83 @@ function renderAboutTerminalSvg(mode) {
   <rect x="30" y="12" width="8" height="8" fill="${t.secondary}"/>
   <rect x="44" y="12" width="8" height="8" fill="${t.border}"/>
   <text x="66" y="20" class="mono" font-size="11" font-weight="600" fill="${t.textPrimary}" letter-spacing="0.06em">aditya@adityaarch:~ — zsh</text>
-  <text x="876" y="20" text-anchor="end" class="mono" font-size="11" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.05em">TTY: PTS/0  •  UID: 1000  •  SHELL</text>
+
+  <!-- Subtle STATUS: ONLINE Pulse -->
+  <g transform="translate(658, 9)">
+    <rect x="0" y="0" width="118" height="15" fill="${t.hudBg}" stroke="${t.primary}" stroke-opacity="0.45"/>
+    <rect x="6" y="4.5" width="6" height="6" fill="${t.primary}">
+      <animate attributeName="opacity" values="1;0.3;1" dur="2.2s" repeatCount="indefinite"/>
+    </rect>
+    <text x="17" y="11" class="mono" font-size="9.5" font-weight="600" fill="${t.primary}" letter-spacing="0.05em">STATUS: ONLINE</text>
+  </g>
+  <text x="876" y="20" text-anchor="end" class="mono" font-size="11" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.05em">TTY: PTS/0</text>
 
   <!-- Terminal Body Box -->
-  <rect x="16" y="44" width="868" height="176" fill="${t.insetBg}" stroke="${t.border}"/>
-  ${renderCornerBrackets(t, 16, 44, 868, 176, 10)}
+  <rect x="16" y="44" width="868" height="196" fill="${t.insetBg}" stroke="${t.border}"/>
+  ${renderCornerBrackets(t, 16, 44, 868, 196, 10)}
 
   <!-- Line 1: whoami command -->
-  <text x="34" y="70" class="mono" font-size="12.5" font-weight="600" fill="${t.primary}">aditya@adityaarch:~$</text>
-  <text x="200" y="70" class="mono" font-size="12.5" font-weight="600" fill="${t.textPrimary}">whoami</text>
+  <g opacity="0">
+    ${reveal("0.15")}
+    <text x="34" y="70" class="mono" font-size="12.5" font-weight="600" fill="${t.primary}">aditya@adityaarch:~$</text>
+    <text x="200" y="70" class="mono" font-size="12.5" font-weight="600" fill="${t.textPrimary}">whoami</text>
+  </g>
 
   <!-- Line 2: whoami output -->
-  <text x="34" y="92" class="mono" font-size="13" font-weight="600" fill="${t.textPrimary}">aditya prajapati</text>
-  <text x="172" y="92" class="mono" font-size="12.5" fill="${t.secondary}">//</text>
-  <text x="194" y="92" class="sans" font-size="13" fill="${t.textSecondary}">Full-stack by day, sudo by night. 🐧</text>
+  <g opacity="0">
+    ${reveal("0.40")}
+    <text x="34" y="92" class="mono" font-size="13" font-weight="600" fill="${t.textPrimary}">aditya prajapati</text>
+    <text x="172" y="92" class="mono" font-size="12.5" fill="${t.secondary}">//</text>
+    <text x="194" y="92" class="sans" font-size="13" fill="${t.textSecondary}">Full-stack by day, sudo by night. 🐧</text>
+  </g>
 
   <!-- Line 3: sys.profile command -->
-  <text x="34" y="120" class="mono" font-size="12.5" font-weight="600" fill="${t.primary}">aditya@adityaarch:~$</text>
-  <text x="200" y="120" class="mono" font-size="12.5" font-weight="600" fill="${t.textPrimary}">cat sys.profile</text>
+  <g opacity="0">
+    ${reveal("0.65")}
+    <text x="34" y="120" class="mono" font-size="12.5" font-weight="600" fill="${t.primary}">aditya@adityaarch:~$</text>
+    <text x="200" y="120" class="mono" font-size="12.5" font-weight="600" fill="${t.textPrimary}">cat sys.profile</text>
+  </g>
 
-  <!-- Profile Key-Value Rows -->
-  <text x="34" y="143" class="mono" font-size="12" font-weight="600" fill="${t.primary}">FOCUS</text>
-  <text x="128" y="143" class="mono" font-size="12" fill="${t.textSecondary}">::</text>
-  <text x="150" y="143" class="mono" font-size="12" fill="${t.textPrimary}">Full-stack web apps &amp; DevOps</text>
+  <!-- Line 4: OS -->
+  <g opacity="0">
+    ${reveal("0.90")}
+    <text x="34" y="143" class="mono" font-size="12" font-weight="600" fill="${t.secondary}">OS</text>
+    <text x="128" y="143" class="mono" font-size="12" fill="${t.textSecondary}">::</text>
+    <text x="150" y="143" class="mono" font-size="12" fill="${t.textPrimary}">Arch Linux</text>
+  </g>
 
-  <text x="34" y="163" class="mono" font-size="12" font-weight="600" fill="${t.secondary}">LEARNING</text>
-  <text x="128" y="163" class="mono" font-size="12" fill="${t.textSecondary}">::</text>
-  <text x="150" y="163" class="mono" font-size="12" fill="${t.textPrimary}">Next.js</text>
+  <!-- Line 5: FOCUS -->
+  <g opacity="0">
+    ${reveal("1.08")}
+    <text x="34" y="163" class="mono" font-size="12" font-weight="600" fill="${t.primary}">FOCUS</text>
+    <text x="128" y="163" class="mono" font-size="12" fill="${t.textSecondary}">::</text>
+    <text x="150" y="163" class="mono" font-size="12" fill="${t.textPrimary}">Full-stack web apps &amp; DevOps</text>
+  </g>
 
-  <text x="34" y="183" class="mono" font-size="12" font-weight="600" fill="${t.primary}">STACK</text>
-  <text x="128" y="183" class="mono" font-size="12" fill="${t.textSecondary}">::</text>
-  <text x="150" y="183" class="mono" font-size="12" fill="${t.textPrimary}">MERN, Next.js, JavaScript, TypeScript, Python, React, Node.js</text>
+  <!-- Line 6: LEARNING -->
+  <g opacity="0">
+    ${reveal("1.26")}
+    <text x="34" y="183" class="mono" font-size="12" font-weight="600" fill="${t.secondary}">LEARNING</text>
+    <text x="128" y="183" class="mono" font-size="12" fill="${t.textSecondary}">::</text>
+    <text x="150" y="183" class="mono" font-size="12" fill="${t.textPrimary}">Next.js</text>
+  </g>
 
-  <!-- Bottom Active Prompt + Blinking Sharp Cursor -->
-  <text x="34" y="206" class="mono" font-size="12.5" font-weight="600" fill="${t.primary}">aditya@adityaarch:~$</text>
-  <rect x="200" y="195" width="8" height="13" fill="${t.primary}">
-    <animate attributeName="opacity" values="1;1;0;0;1" dur="1.1s" repeatCount="indefinite"/>
-  </rect>
+  <!-- Line 7: STACK -->
+  <g opacity="0">
+    ${reveal("1.44")}
+    <text x="34" y="203" class="mono" font-size="12" font-weight="600" fill="${t.primary}">STACK</text>
+    <text x="128" y="203" class="mono" font-size="12" fill="${t.textSecondary}">::</text>
+    <text x="150" y="203" class="mono" font-size="12" fill="${t.textPrimary}">MERN, Next.js, JavaScript, TypeScript, Python, React, Node.js</text>
+  </g>
+
+  <!-- Line 8: Bottom Active Prompt + Blinking Sharp Cursor -->
+  <g opacity="0">
+    ${reveal("1.65")}
+    <text x="34" y="226" class="mono" font-size="12.5" font-weight="600" fill="${t.primary}">aditya@adityaarch:~$</text>
+    <rect x="200" y="215" width="8" height="13" fill="${t.primary}">
+      <animate attributeName="opacity" values="1;1;0;0;1" dur="1.1s" repeatCount="indefinite"/>
+    </rect>
+  </g>
 </svg>
 `;
 }

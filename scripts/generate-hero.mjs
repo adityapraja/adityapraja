@@ -163,6 +163,7 @@ function buildMatrix(name) {
         const lit = glyph[r][c] === "#";
         cells.push({
           id: cells.length,
+          charIdx: cIdx,
           col,
           row: r,
           x,
@@ -176,7 +177,7 @@ function buildMatrix(name) {
       }
     }
   }
-  return { cells, gridW, gridH, startX, startY, dotSize, pitch, totalCols, rows };
+  return { cells, charCount: chars.length, gridW, gridH, startX, startY, dotSize, pitch, totalCols, rows };
 }
 
 function clamp(v, lo, hi) {
@@ -201,6 +202,7 @@ function simulateAttempt(bricks, speed, angleDeg) {
   const catBats = []; // { t, x, y }
   const catSamples = []; // { t, x, y, facing }
   let catPounce = null; // { t, x, y }
+  let catBlast = null; // { t, x, y }
   const scatterInfo = new Array(bricks.length).fill(null);
   let powerUp = null; // { spawnT, spawnX, spawnY, catchT, endT }
 
@@ -217,9 +219,8 @@ function simulateAttempt(bricks, speed, angleDeg) {
   const T_CAT_READY = 4.5;
   const T_CAT_POUNCE_START = 7.4;
   const T_CAT_POUNCE_PEAK = 7.95;
-  const T_CAT_LAND = 8.95;
-  const T_CAT_EXIT = 9.6;
-  const T_CAT_GONE = 10.45;
+  const T_CAT_LAND = 8.85;
+  const T_CAT_BLAST = 9.75;
   const CAT_W = 48; // 15 * 3.2
   const CAT_BASE_Y = PADDLE.y - 38;
   const MATRIX_MID_Y = FIELD.y + 62;
@@ -319,20 +320,28 @@ function simulateAttempt(bricks, speed, angleDeg) {
       const p = (t - T_CAT_POUNCE_PEAK) / (T_CAT_LAND - T_CAT_POUNCE_PEAK);
       const easeIn = p * p;
       catY = MATRIX_MID_Y + (CAT_BASE_Y - MATRIX_MID_Y) * easeIn;
-    } else if (t >= T_CAT_LAND && t < T_CAT_EXIT) {
-      // Idle proud bounce on floor
-      catY = CAT_BASE_Y - Math.abs(Math.sin((t - T_CAT_LAND) * 10)) * 3;
-    } else if (t >= T_CAT_EXIT && t <= T_CAT_GONE) {
-      const p = (t - T_CAT_EXIT) / (T_CAT_GONE - T_CAT_EXIT);
-      catX = catX + (FIELD.x + FIELD.w + 18 - catX) * Math.min(1, p * 0.18 + dt * 5.5);
-      catY = CAT_BASE_Y - Math.abs(Math.sin(t * 16)) * 4;
-      catFacing = 1;
-    } else if (t > T_CAT_GONE) {
-      catX = FIELD.x + FIELD.w + 18;
-      catY = CAT_BASE_Y;
+    } else if (t >= T_CAT_LAND && t < T_CAT_BLAST) {
+      // Cat scrambles toward ball, fails to catch it, then detonates
+      const missTargetX = clamp(bx + (bx > FIELD.x + FIELD.w / 2 ? -64 : 64) - CAT_W / 2, FIELD.x + 28, FIELD.x + FIELD.w - CAT_W - 28);
+      const dxMiss = missTargetX - catX;
+      catX += clamp(dxMiss, -290 * dt, 290 * dt);
+      catY = CAT_BASE_Y - Math.abs(Math.sin((t - T_CAT_LAND) * 18)) * 4;
+      catFacing = dxMiss >= 0 ? 1 : -1;
+    } else if (t >= T_CAT_BLAST) {
+      if (!catBlast) {
+        catBlast = {
+          t,
+          x: catX + CAT_W / 2,
+          y: PADDLE.y,
+          bx,
+          by,
+          px,
+          pw: curPaddleW,
+        };
+      }
     }
 
-    if (t >= T_CAT_ENTER && t <= T_CAT_GONE && (t - lastCatSampleT >= 0.085 || t === lastCatBatT || (catPounce && t === catPounce.t))) {
+    if (t >= T_CAT_ENTER && t <= T_CAT_BLAST && (t - lastCatSampleT >= 0.085 || t === lastCatBatT || (catPounce && t === catPounce.t))) {
       catSamples.push({ t, x: catX, y: catY, facing: catFacing });
       lastCatSampleT = t;
     }
@@ -473,6 +482,7 @@ function simulateAttempt(bricks, speed, angleDeg) {
     wallHits,
     catBats,
     catPounce,
+    catBlast,
     catSamples,
     powerUp,
     vertices,
@@ -515,17 +525,17 @@ function sanitizeKeyframes(pairs) {
   const outVal = [];
   let prev = -1;
   for (const [rawKt, val] of sorted) {
-    let kt = Number(clamp(rawKt, 0, 1).toFixed(4));
+    let kt = Number(clamp(rawKt, 0, 1).toFixed(3));
     if (kt <= prev) {
-      kt = Number(Math.min(1, prev + 0.0002).toFixed(4));
+      kt = Number(Math.min(1, prev + 0.001).toFixed(3));
     }
     if (kt <= prev) continue;
     prev = kt;
-    outKt.push(kt.toFixed(4));
+    outKt.push(kt.toFixed(3));
     outVal.push(val);
   }
-  if (outKt[outKt.length - 1] !== "1.0000") {
-    outKt[outKt.length - 1] = "1.0000";
+  if (outKt[outKt.length - 1] !== "1.000") {
+    outKt[outKt.length - 1] = "1.000";
   }
   return { keyTimes: outKt.join(";"), values: outVal.join(";") };
 }
@@ -571,15 +581,23 @@ function buildTrackAttributes(sim) {
   cyVals.push(fmt(startY));
   pxVals.push(fmt(startPx));
 
-  const ballOpKeys = [
-    "0.0000",
-    fmtKey(T_PLAY),
-    fmtKey(T_FADEOUT),
-    fmtKey(T_REBUILD_START),
-    fmtKey(T_REBUILD_END),
-    "1.0000",
-  ];
-  const ballOpVals = ["1", "1", "0", "0", "1", "1"];
+  const blastT = sim.catBlast ? sim.catBlast.t : T_PLAY;
+  const ballOp = sanitizeKeyframes([
+    [0, "1"],
+    [(blastT - 0.01) / T_TOTAL, "1"],
+    [(blastT + 0.16) / T_TOTAL, "0"],
+    [T_REBUILD_START / T_TOTAL, "0"],
+    [T_REBUILD_END / T_TOTAL, "1"],
+    [1, "1"],
+  ]);
+  const ballGlowOp = sanitizeKeyframes([
+    [0, "0.28"],
+    [(blastT - 0.01) / T_TOTAL, "0.28"],
+    [(blastT + 0.16) / T_TOTAL, "0"],
+    [T_REBUILD_START / T_TOTAL, "0"],
+    [T_REBUILD_END / T_TOTAL, "0.28"],
+    [1, "0.28"],
+  ]);
 
   // Paddle width & inner core width animation when power-up is caught
   let paddleWidthTrack = null;
@@ -618,8 +636,10 @@ function buildTrackAttributes(sim) {
     coreXTrack,
     paddleWidthTrack,
     coreWidthTrack,
-    ballOpKeys: ballOpKeys.join(";"),
-    ballOpVals: ballOpVals.join(";"),
+    ballOpKeys: ballOp.keyTimes,
+    ballOpVals: ballOp.values,
+    ballGlowOpKeys: ballGlowOp.keyTimes,
+    ballGlowOpVals: ballGlowOp.values,
   };
 }
 
@@ -982,7 +1002,7 @@ function buildPixelCatXml(sim, t) {
     }
   }
 
-  // Translation track across entire loop (parked offscreen right before 3.8s and after 10.45s)
+  // Translation track across entire loop (parked offscreen before 3.8s and held at blast spot until reset)
   const offX = fmt(FIELD.x + FIELD.w + 18);
   const baseCatY = fmt(PADDLE.y - 38);
   const transPairs = [
@@ -992,18 +1012,19 @@ function buildPixelCatXml(sim, t) {
   for (const s of sim.catSamples) {
     transPairs.push([s.t / T_TOTAL, `${fmt(s.x)},${fmt(s.y)}`]);
   }
+  const blastT = sim.catBlast ? sim.catBlast.t : 9.75;
   const lastS = sim.catSamples[sim.catSamples.length - 1];
-  transPairs.push([Math.min(0.99, (lastS.t + 0.05) / T_TOTAL), `${offX},${baseCatY}`]);
+  transPairs.push([Math.min(0.99, (blastT + 0.08) / T_TOTAL), `${fmt(lastS.x)},${fmt(lastS.y)}`]);
   transPairs.push([1, `${offX},${baseCatY}`]);
   const transTrack = sanitizeKeyframes(transPairs);
 
-  // Opacity envelope: visible 3.8s .. 10.45s
+  // Opacity envelope: visible 3.8s until nuclear blast at 9.75s
   const opTrack = sanitizeKeyframes([
     [0, "0"],
     [3.78 / T_TOTAL, "0"],
     [3.85 / T_TOTAL, "1"],
-    [10.35 / T_TOTAL, "1"],
-    [10.48 / T_TOTAL, "0"],
+    [(blastT - 0.01) / T_TOTAL, "1"],
+    [(blastT + 0.03) / T_TOTAL, "0"],
     [1, "0"],
   ]);
 
@@ -1013,14 +1034,14 @@ function buildPixelCatXml(sim, t) {
   for (const bat of sim.catBats) {
     const pre = Math.max(4.05, bat.t - 0.05);
     const peak = bat.t + 0.04;
-    const post = Math.min(10.4, bat.t + 0.24);
+    const post = Math.min(blastT - 0.1, bat.t + 0.24);
     if (pre / T_TOTAL > pawPairs[pawPairs.length - 1][0] + 0.002) {
       pawPairs.push([pre / T_TOTAL, fmt(6 * ps)]);
       pawPairs.push([peak / T_TOTAL, fmt(1.5 * ps)]);
       pawPairs.push([post / T_TOTAL, fmt(6 * ps)]);
     }
-    const popEnd = Math.min(10.4, bat.t + 0.65);
-    if (bat.t / T_TOTAL > popPairs[popPairs.length - 1][0] + 0.002) {
+    const popEnd = Math.min(blastT - 0.35, bat.t + 0.65);
+    if (bat.t / T_TOTAL > popPairs[popPairs.length - 1][0] + 0.002 && popEnd > bat.t + 0.05) {
       popPairs.push([Math.max(4.05, bat.t - 0.01) / T_TOTAL, "0"]);
       popPairs.push([(bat.t + 0.03) / T_TOTAL, "1"]);
       popPairs.push([popEnd / T_TOTAL, "0"]);
@@ -1030,6 +1051,16 @@ function buildPixelCatXml(sim, t) {
   popPairs.push([1, "0"]);
   const pawYTrack = sanitizeKeyframes(pawPairs);
   const popOpTrack = sanitizeKeyframes(popPairs);
+
+  // Panic badge right before the nuclear blast after missing the ball
+  const panicOp = sanitizeKeyframes([
+    [0, "0"],
+    [(blastT - 0.42) / T_TOTAL, "0"],
+    [(blastT - 0.38) / T_TOTAL, "1"],
+    [(blastT - 0.02) / T_TOTAL, "1"],
+    [(blastT + 0.02) / T_TOTAL, "0"],
+    [1, "0"],
+  ]);
 
   return `<g opacity="0">
     <animate attributeName="opacity" dur="${dur}" repeatCount="indefinite" keyTimes="${opTrack.keyTimes}" values="${opTrack.values}"/>
@@ -1058,13 +1089,255 @@ function buildPixelCatXml(sim, t) {
         <rect x="0" y="0" width="44" height="14" fill="${t.hudBg}" stroke="${t.primary}" stroke-width="1"/>
         <text x="22" y="10" text-anchor="middle" class="mono" font-size="8.5" font-weight="600" fill="${t.textPrimary}">^._.^</text>
       </g>
+      <!-- Panic Badge Before Blast -->
+      <g opacity="0" transform="translate(-8, -19)">
+        <animate attributeName="opacity" dur="${dur}" repeatCount="indefinite" keyTimes="${panicOp.keyTimes}" values="${panicOp.values}"/>
+        <rect x="0" y="0" width="52" height="15" fill="${t.hudBg}" stroke="${t.secondary}" stroke-width="1.2"/>
+        <text x="26" y="10.5" text-anchor="middle" class="mono" font-size="8.5" font-weight="600" fill="${t.flash}">! X_X !</text>
+      </g>
     </g>
   </g>`;
+}
+
+function buildNuclearBlastXml(sim, t) {
+  if (!sim.catBlast) return "";
+  const dur = `${T_TOTAL}s`;
+  const bt = sim.catBlast.t;
+  const bx = clamp(sim.catBlast.x, FIELD.x + 80, FIELD.x + FIELD.w - 80);
+  const by = PADDLE.y - 4;
+  const tEnd = T_FADEOUT + 0.1; // clears cleanly by ~12.0s before rebuild
+
+  // 1. Playfield flash pulse
+  const flashOp = sanitizeKeyframes([
+    [0, "0"],
+    [(bt - 0.01) / T_TOTAL, "0"],
+    [(bt + 0.04) / T_TOTAL, "0.82"],
+    [(bt + 0.16) / T_TOTAL, "0.22"],
+    [(bt + 0.36) / T_TOTAL, "0"],
+    [1, "0"],
+  ]);
+
+  // 2. Two expanding sharp square shockwaves
+  const makeShock = (delay, maxW, maxH, color) => {
+    const sT = bt + delay;
+    const eT = Math.min(tEnd, sT + 0.72);
+    const op = sanitizeKeyframes([
+      [0, "0"],
+      [(sT - 0.01) / T_TOTAL, "0"],
+      [(sT + 0.03) / T_TOTAL, "0.95"],
+      [eT / T_TOTAL, "0"],
+      [1, "0"],
+    ]);
+    const ws = sanitizeKeyframes([
+      [0, "16"],
+      [sT / T_TOTAL, "16"],
+      [eT / T_TOTAL, String(maxW)],
+      [1, "16"],
+    ]);
+    const hs = sanitizeKeyframes([
+      [0, "10"],
+      [sT / T_TOTAL, "10"],
+      [eT / T_TOTAL, String(maxH)],
+      [1, "10"],
+    ]);
+    const xs = sanitizeKeyframes([
+      [0, fmt(bx - 8)],
+      [sT / T_TOTAL, fmt(bx - 8)],
+      [eT / T_TOTAL, fmt(bx - maxW / 2)],
+      [1, fmt(bx - 8)],
+    ]);
+    const ys = sanitizeKeyframes([
+      [0, fmt(by - 5)],
+      [sT / T_TOTAL, fmt(by - 5)],
+      [eT / T_TOTAL, fmt(by - maxH * 0.75)],
+      [1, fmt(by - 5)],
+    ]);
+    return `<rect x="${fmt(bx - 8)}" y="${fmt(by - 5)}" width="16" height="10" fill="none" stroke="${color}" stroke-width="2" opacity="0">` +
+      `<animate attributeName="opacity" dur="${dur}" repeatCount="indefinite" keyTimes="${op.keyTimes}" values="${op.values}"/>` +
+      `<animate attributeName="width" dur="${dur}" repeatCount="indefinite" keyTimes="${ws.keyTimes}" values="${ws.values}"/>` +
+      `<animate attributeName="height" dur="${dur}" repeatCount="indefinite" keyTimes="${hs.keyTimes}" values="${hs.values}"/>` +
+      `<animate attributeName="x" dur="${dur}" repeatCount="indefinite" keyTimes="${xs.keyTimes}" values="${xs.values}"/>` +
+      `<animate attributeName="y" dur="${dur}" repeatCount="indefinite" keyTimes="${ys.keyTimes}" values="${ys.values}"/>` +
+      `</rect>`;
+  };
+
+  // 3. Rising pixel nuclear mushroom cloud
+  const cloudOp = sanitizeKeyframes([
+    [0, "0"],
+    [(bt - 0.01) / T_TOTAL, "0"],
+    [(bt + 0.06) / T_TOTAL, "1"],
+    [(bt + 1.15) / T_TOTAL, "1"],
+    [(tEnd - 0.05) / T_TOTAL, "0"],
+    [1, "0"],
+  ]);
+  const cloudRise = sanitizeKeyframes([
+    [0, `${fmt(bx)},${fmt(by)}`],
+    [bt / T_TOTAL, `${fmt(bx)},${fmt(by)}`],
+    [(bt + 0.35) / T_TOTAL, `${fmt(bx)},${fmt(by - 78)}`],
+    [(bt + 1.25) / T_TOTAL, `${fmt(bx)},${fmt(by - 94)}`],
+    [1, `${fmt(bx)},${fmt(by)}`],
+  ]);
+
+  // 4. Four bold flying debris pixels
+  const debrisDirs = [
+    { dx: -95, dy: -115, c: t.flash },
+    { dx: 105, dy: -108, c: t.secondary },
+    { dx: -60, dy: -145, c: t.primary },
+    { dx: 68, dy: -138, c: t.flash },
+  ];
+  const debrisXml = debrisDirs
+    .map((d) => {
+      const eT = Math.min(tEnd, bt + 0.85);
+      const op = sanitizeKeyframes([
+        [0, "0"],
+        [(bt - 0.01) / T_TOTAL, "0"],
+        [(bt + 0.02) / T_TOTAL, "1"],
+        [eT / T_TOTAL, "0"],
+        [1, "0"],
+      ]);
+      const xs = sanitizeKeyframes([
+        [0, fmt(bx)],
+        [bt / T_TOTAL, fmt(bx)],
+        [eT / T_TOTAL, fmt(bx + d.dx)],
+        [1, fmt(bx)],
+      ]);
+      const ys = sanitizeKeyframes([
+        [0, fmt(by - 8)],
+        [bt / T_TOTAL, fmt(by - 8)],
+        [eT / T_TOTAL, fmt(by + d.dy)],
+        [1, fmt(by - 8)],
+      ]);
+      return `<rect x="${fmt(bx)}" y="${fmt(by - 8)}" width="5" height="5" fill="${d.c}" opacity="0">` +
+        `<animate attributeName="opacity" dur="${dur}" repeatCount="indefinite" keyTimes="${op.keyTimes}" values="${op.values}"/>` +
+        `<animate attributeName="x" dur="${dur}" repeatCount="indefinite" keyTimes="${xs.keyTimes}" values="${xs.values}"/>` +
+        `<animate attributeName="y" dur="${dur}" repeatCount="indefinite" keyTimes="${ys.keyTimes}" values="${ys.values}"/>` +
+        `</rect>`;
+    })
+    .join("\n    ");
+
+  return `<g>
+    <!-- Full Playfield Nuclear Flash -->
+    <rect x="${FIELD.x}" y="${FIELD.y}" width="${FIELD.w}" height="${FIELD.h}" fill="${t.flash}" opacity="0">
+      <animate attributeName="opacity" dur="${dur}" repeatCount="indefinite" keyTimes="${flashOp.keyTimes}" values="${flashOp.values}"/>
+    </rect>
+
+    <!-- Expanding Sharp Square Shockwaves -->
+    ${makeShock(0, 340, 210, t.flash)}
+    ${makeShock(0.12, 260, 160, t.secondary)}
+
+    <!-- Flying Blast Debris -->
+    ${debrisXml}
+
+    <!-- Rising Pixel Mushroom Cloud -->
+    <g opacity="0">
+      <animate attributeName="opacity" dur="${dur}" repeatCount="indefinite" keyTimes="${cloudOp.keyTimes}" values="${cloudOp.values}"/>
+      <g transform="translate(${fmt(bx)},${fmt(by)})">
+        <animateTransform attributeName="transform" type="translate" dur="${dur}" repeatCount="indefinite" keyTimes="${cloudRise.keyTimes}" values="${cloudRise.values}"/>
+        <!-- Base Blast Dust -->
+        <rect x="-34" y="68" width="68" height="10" fill="${t.secondary}"/>
+        <rect x="-22" y="60" width="44" height="10" fill="${t.primary}"/>
+        <!-- Stem -->
+        <rect x="-12" y="18" width="24" height="46" fill="${t.ball}"/>
+        <rect x="-7" y="22" width="14" height="40" fill="${t.primary}"/>
+        <!-- Mushroom Cap Tiers -->
+        <rect x="-46" y="-8" width="92" height="26" fill="${t.secondary}"/>
+        <rect x="-56" y="-22" width="112" height="20" fill="${t.ball}"/>
+        <rect x="-44" y="-34" width="88" height="16" fill="${t.primary}"/>
+        <rect x="-26" y="-42" width="52" height="10" fill="${t.flash}"/>
+        <!-- Telemetry Tag -->
+        <rect x="-46" y="-62" width="92" height="15" fill="${t.hudBg}" stroke="${t.secondary}" stroke-width="1"/>
+        <text x="0" y="-51.5" text-anchor="middle" class="mono" font-size="8.5" font-weight="600" fill="${t.textPrimary}">CAT_NUKE // 404</text>
+      </g>
+    </g>
+  </g>`;
+}
+
+function buildDisintegrationXml(sim, t) {
+  if (!sim.catBlast) return "";
+  const dur = `${T_TOTAL}s`;
+  const bt = sim.catBlast.t;
+  const endT = T_REBUILD_START - 0.15;
+
+  const nodes = [];
+  const emitParticle = (x0, y0, dx, dy, sz, color, delay) => {
+    const sT = bt + delay;
+    const eT = Math.min(endT, sT + 1.25);
+    const op = sanitizeKeyframes([
+      [0, "0"],
+      [(sT - 0.01) / T_TOTAL, "0"],
+      [(sT + 0.03) / T_TOTAL, "0.95"],
+      [eT / T_TOTAL, "0"],
+      [1, "0"],
+    ]);
+    const xs = sanitizeKeyframes([
+      [0, fmt(x0)],
+      [sT / T_TOTAL, fmt(x0)],
+      [eT / T_TOTAL, fmt(x0 + dx)],
+      [1, fmt(x0)],
+    ]);
+    const ys = sanitizeKeyframes([
+      [0, fmt(y0)],
+      [sT / T_TOTAL, fmt(y0)],
+      [eT / T_TOTAL, fmt(y0 + dy)],
+      [1, fmt(y0)],
+    ]);
+    nodes.push(
+      `<rect x="${fmt(x0)}" y="${fmt(y0)}" width="${sz}" height="${sz}" fill="${color}" opacity="0">` +
+        `<animate attributeName="opacity" dur="${dur}" repeatCount="indefinite" keyTimes="${op.keyTimes}" values="${op.values}"/>` +
+        `<animate attributeName="x" dur="${dur}" repeatCount="indefinite" keyTimes="${xs.keyTimes}" values="${xs.values}"/>` +
+        `<animate attributeName="y" dur="${dur}" repeatCount="indefinite" keyTimes="${ys.keyTimes}" values="${ys.values}"/>` +
+        `</rect>`
+    );
+  };
+
+  // 1. Paddle disintegration shards
+  const { px, pw, bx, by } = sim.catBlast;
+  const pOffsets = [
+    { frac: 0.08, dx: -38, dy: -26, c: t.paddle },
+    { frac: 0.25, dx: -18, dy: -42, c: t.paddleCore },
+    { frac: 0.45, dx: -6, dy: -55, c: t.flash },
+    { frac: 0.62, dx: 14, dy: -48, c: t.paddleCore },
+    { frac: 0.80, dx: 28, dy: -32, c: t.paddle },
+    { frac: 0.94, dx: 44, dy: -20, c: t.paddle },
+  ];
+  for (let i = 0; i < pOffsets.length; i++) {
+    const p = pOffsets[i];
+    emitParticle(px + pw * p.frac, PADDLE.y, p.dx, p.dy, 4, p.c, 0.02 + i * 0.02);
+  }
+
+  // 2. Ball disintegration shards
+  emitParticle(bx, by, -24, -30, 4, t.ball, 0.01);
+  emitParticle(bx, by, 26, -24, 4, t.ballGlow, 0.03);
+  emitParticle(bx, by, 6, 18, 3, t.ball, 0.04);
+
+  // 3. Playfield vaporization dust across the entire section
+  for (let i = 0; i < 16; i++) {
+    const pxDust = FIELD.x + 48 + ((i * 53) % (FIELD.w - 96));
+    const pyDust = FIELD.y + 34 + ((i * 37) % (FIELD.h - 68));
+    const dx = (pxDust < sim.catBlast.x ? -1 : 1) * (18 + (i % 4) * 10);
+    const dy = -16 - (i % 5) * 9;
+    const col = i % 3 === 0 ? t.primary : i % 3 === 1 ? t.secondary : t.textSecondary;
+    emitParticle(pxDust, pyDust, dx, dy, i % 2 === 0 ? 3 : 2, col, 0.05 + (i % 6) * 0.04);
+  }
+
+  return nodes.join("\n");
 }
 
 function renderSvg(mode, matrix, sim, track) {
   const t = THEMES[mode];
   const dur = `${T_TOTAL}s`;
+  const blastT = sim.catBlast ? sim.catBlast.t : T_PLAY;
+
+  // Playfield frame / ambient grid dissolves into particles after blast, then rebuilds
+  const frameOp = sanitizeKeyframes([
+    [0, "1"],
+    [(blastT + 0.04) / T_TOTAL, "1"],
+    [(blastT + 0.32) / T_TOTAL, "0.35"],
+    [(blastT + 0.85) / T_TOTAL, "0"],
+    [(T_REBUILD_START - 0.1) / T_TOTAL, "0"],
+    [T_REBUILD_END / T_TOTAL, "1"],
+    [1, "1"],
+  ]);
 
   const bgDots = [];
   for (let gx = FIELD.x + 22; gx < FIELD.x + FIELD.w - 10; gx += 28) {
@@ -1073,12 +1346,37 @@ function renderSvg(mode, matrix, sim, track) {
     }
   }
 
-  const unlitXml = matrix.cells
-    .map(
-      (c) =>
-        `<rect x="${fmt(c.x)}" y="${fmt(c.y)}" width="${fmt(c.w)}" height="${fmt(c.h)}" fill="${t.unlitDot}" opacity="${t.unlitOpacity}"/>`
-    )
-    .join("\n      ");
+  // Group unlit LED cells by character so each letter panel drifts & disintegrates on blast
+  const unlitByChar = Array.from({ length: matrix.charCount }, () => []);
+  for (const c of matrix.cells) {
+    unlitByChar[c.charIdx].push(
+      `<rect x="${fmt(c.x)}" y="${fmt(c.y)}" width="${fmt(c.w)}" height="${fmt(c.h)}"/>`
+    );
+  }
+  const unlitXml = unlitByChar
+    .map((rects, idx) => {
+      const sT = blastT + 0.05 + idx * 0.03;
+      const eT = Math.min(T_REBUILD_START - 0.15, sT + 1.05);
+      const dx = Math.round((idx - (matrix.charCount - 1) / 2) * 14);
+      const dy = idx % 2 === 0 ? -18 : 20;
+      const op = sanitizeKeyframes([
+        [0, "1"],
+        [sT / T_TOTAL, "1"],
+        [eT / T_TOTAL, "0"],
+        [T_REBUILD_START / T_TOTAL, "0"],
+        [T_REBUILD_END / T_TOTAL, "1"],
+        [1, "1"],
+      ]);
+      const tr = sanitizeKeyframes([
+        [0, "0,0"],
+        [sT / T_TOTAL, "0,0"],
+        [eT / T_TOTAL, `${dx},${dy}`],
+        [(T_REBUILD_START - 0.05) / T_TOTAL, "0,0"],
+        [1, "0,0"],
+      ]);
+      return `<g><animate attributeName="opacity" dur="${dur}" repeatCount="indefinite" keyTimes="${op.keyTimes}" values="${op.values}"/><animateTransform attributeName="transform" type="translate" dur="${dur}" repeatCount="indefinite" keyTimes="${tr.keyTimes}" values="${tr.values}"/>${rects.join("")}</g>`;
+    })
+    .join("\n");
 
   const litBricks = matrix.cells.filter((c) => c.lit);
   const litXml = litBricks
@@ -1087,9 +1385,9 @@ function renderSvg(mode, matrix, sim, track) {
       const scatter = sim.scatterInfo[idx];
       const colRatio = c.col / Math.max(1, matrix.totalCols - 1);
       const anim = brickAnimationXml(c, hitTime, scatter, colRatio, t);
-      return `<rect x="${fmt(c.x)}" y="${fmt(c.y)}" width="${fmt(c.w)}" height="${fmt(c.h)}" fill="${t.primary}">${anim}</rect>`;
+      return `<rect x="${fmt(c.x)}" y="${fmt(c.y)}" width="${fmt(c.w)}" height="${fmt(c.h)}">${anim}</rect>`;
     })
-    .join("\n      ");
+    .join("\n");
 
   const sparksXml = buildShatterSparksXml(sim.brickHits, t);
   const hudScoreXml = buildScoreHudXml(sim.brickHits, litBricks.length, t);
@@ -1097,6 +1395,8 @@ function renderSvg(mode, matrix, sim, track) {
   const wallPulsesXml = buildWallPulsesXml(sim.wallHits, t);
   const powerUpXml = buildPowerUpXml(sim.powerUp, t);
   const catXml = buildPixelCatXml(sim, t);
+  const blastXml = buildNuclearBlastXml(sim, t);
+  const disintXml = buildDisintegrationXml(sim, t);
 
   const startX = FIELD.x + FIELD.w / 2;
   const startY = PADDLE.y - BALL_R - 1;
@@ -1146,63 +1446,57 @@ function renderSvg(mode, matrix, sim, track) {
     ${hudScoreXml}
   </g>
 
-  <!-- Inner Playfield Frame -->
-  <rect x="${FIELD.x}" y="${FIELD.y}" width="${FIELD.w}" height="${FIELD.h}" fill="${t.panelBg}" stroke="${t.border}"/>
-  <rect x="${FIELD.x}" y="${FIELD.y}" width="${FIELD.w}" height="${FIELD.h}" fill="url(#playfield-glow-${mode})"/>
-
-  <!-- Wall Bounce Edge Pulses -->
-  ${wallPulsesXml}
-
-  <!-- Sharp Corner HUD Brackets -->
-  <path d="M ${FIELD.x} ${FIELD.y + 12} V ${FIELD.y} H ${FIELD.x + 12}" fill="none" stroke="${t.primary}" stroke-width="1.5"/>
-  <path d="M ${FIELD.x + FIELD.w - 12} ${FIELD.y} H ${FIELD.x + FIELD.w} V ${FIELD.y + 12}" fill="none" stroke="${t.secondary}" stroke-width="1.5"/>
-  <path d="M ${FIELD.x} ${FIELD.y + FIELD.h - 12} V ${FIELD.y + FIELD.h} H ${FIELD.x + 12}" fill="none" stroke="${t.secondary}" stroke-width="1.5"/>
-  <path d="M ${FIELD.x + FIELD.w - 12} ${FIELD.y + FIELD.h} H ${FIELD.x + FIELD.w} V ${FIELD.y + FIELD.h - 12}" fill="none" stroke="${t.primary}" stroke-width="1.5"/>
-
-  <!-- Subtle Ambient Matrix Grid -->
+  <!-- Inner Playfield Frame & Brackets (disintegrate on nuke, then rebuild) -->
   <g>
-    ${bgDots.join("\n    ")}
+    <animate attributeName="opacity" dur="${dur}" repeatCount="indefinite" keyTimes="${frameOp.keyTimes}" values="${frameOp.values}"/>
+    <rect x="${FIELD.x}" y="${FIELD.y}" width="${FIELD.w}" height="${FIELD.h}" fill="${t.panelBg}" stroke="${t.border}"/>
+    <rect x="${FIELD.x}" y="${FIELD.y}" width="${FIELD.w}" height="${FIELD.h}" fill="url(#playfield-glow-${mode})"/>
+    ${wallPulsesXml}
+    <path d="M ${FIELD.x} ${FIELD.y + 12} V ${FIELD.y} H ${FIELD.x + 12}" fill="none" stroke="${t.primary}" stroke-width="1.5"/>
+    <path d="M ${FIELD.x + FIELD.w - 12} ${FIELD.y} H ${FIELD.x + FIELD.w} V ${FIELD.y + 12}" fill="none" stroke="${t.secondary}" stroke-width="1.5"/>
+    <path d="M ${FIELD.x} ${FIELD.y + FIELD.h - 12} V ${FIELD.y + FIELD.h} H ${FIELD.x + 12}" fill="none" stroke="${t.secondary}" stroke-width="1.5"/>
+    <path d="M ${FIELD.x + FIELD.w - 12} ${FIELD.y + FIELD.h} H ${FIELD.x + FIELD.w} V ${FIELD.y + FIELD.h - 12}" fill="none" stroke="${t.primary}" stroke-width="1.5"/>
+    <g>${bgDots.join("")}</g>
   </g>
 
-  <!-- Unlit LED Grid -->
-  <g>
-      ${unlitXml}
-  </g>
+  <!-- Unlit LED Grid (disintegrates by letter on blast) -->
+  <g clip-path="url(#field-clip-${mode})" fill="${t.unlitDot}" fill-opacity="${t.unlitOpacity}">${unlitXml}</g>
 
   <!-- Lit Dot-Matrix Bricks -->
-  <g>
-      ${litXml}
-  </g>
+  <g fill="${t.primary}">${litXml}</g>
 
   <!-- Brick Pixel Shatter Sparks -->
-  <g>
-      ${sparksXml}
-  </g>
+  <g>${sparksXml}</g>
 
   <!-- Falling [+W] Power-Up -->
   ${powerUpXml}
 
-  <!-- Pixel Cat Playing With Ball (clipped to playfield) -->
+  <!-- Pixel Cat, Nuclear Blast & Playfield Disintegration Particles -->
   <g clip-path="url(#field-clip-${mode})">
     ${catXml}
+    ${blastXml}
+    ${disintXml}
   </g>
 
-  <!-- Sharp Paddle with Bounce Pulse & Power-Up Widen -->
-  <rect x="${fmt(startPx)}" y="${PADDLE.y}" width="${PADDLE.w}" height="${PADDLE.h}" fill="${t.paddle}">
-    <animate attributeName="x" dur="${dur}" repeatCount="indefinite" keyTimes="${track.keyTimes}" values="${track.pxVals}"/>
-    ${paddleWAnim}
-  </rect>
-  <rect x="${fmt(startPx + 24)}" y="${PADDLE.y + 2}" width="${PADDLE.w - 48}" height="4" fill="${t.paddleCore}">
-    <animate attributeName="x" dur="${dur}" repeatCount="indefinite" keyTimes="${track.keyTimes}" values="${track.coreXTrack}"/>
-    ${coreWAnim}
-    ${paddlePulseXml}
-  </rect>
+  <!-- Sharp Paddle (dissolves into particles on blast) -->
+  <g>
+    <animate attributeName="opacity" dur="${dur}" repeatCount="indefinite" keyTimes="${track.ballOpKeys}" values="${track.ballOpVals}"/>
+    <rect x="${fmt(startPx)}" y="${PADDLE.y}" width="${PADDLE.w}" height="${PADDLE.h}" fill="${t.paddle}">
+      <animate attributeName="x" dur="${dur}" repeatCount="indefinite" keyTimes="${track.keyTimes}" values="${track.pxVals}"/>
+      ${paddleWAnim}
+    </rect>
+    <rect x="${fmt(startPx + 24)}" y="${PADDLE.y + 2}" width="${PADDLE.w - 48}" height="4" fill="${t.paddleCore}">
+      <animate attributeName="x" dur="${dur}" repeatCount="indefinite" keyTimes="${track.keyTimes}" values="${track.coreXTrack}"/>
+      ${coreWAnim}
+      ${paddlePulseXml}
+    </rect>
+  </g>
 
   <!-- Sharp Square Ball Halo & Core -->
   <rect x="${fmt(startX - BALL_R - 3)}" y="${fmt(startY - BALL_R - 3)}" width="${haloSize}" height="${haloSize}" fill="${t.ballGlow}" opacity="0.28">
     <animate attributeName="x" dur="${dur}" repeatCount="indefinite" keyTimes="${track.keyTimes}" values="${haloXList}"/>
     <animate attributeName="y" dur="${dur}" repeatCount="indefinite" keyTimes="${track.keyTimes}" values="${haloYList}"/>
-    <animate attributeName="opacity" dur="${dur}" repeatCount="indefinite" keyTimes="${track.ballOpKeys}" values="0.28;0.28;0;0;0.28;0.28"/>
+    <animate attributeName="opacity" dur="${dur}" repeatCount="indefinite" keyTimes="${track.ballGlowOpKeys}" values="${track.ballGlowOpVals}"/>
   </rect>
   <rect x="${fmt(startX - BALL_R)}" y="${fmt(startY - BALL_R)}" width="${ballSize}" height="${ballSize}" fill="${t.ball}">
     <animate attributeName="x" dur="${dur}" repeatCount="indefinite" keyTimes="${track.keyTimes}" values="${ballXList}"/>
@@ -1230,7 +1524,7 @@ function main() {
     console.log(`Wrote ${outPath} (${sizeKb} KB)`);
   }
   console.log(
-    `Simulated "${HERO_NAME}": ${sim.broken}/${sim.total} bricks broken in ${T_PLAY}s (${sim.vertices.length} keyframes, catBats=${sim.catBats.length}, pounce=${sim.catPounce ? sim.catPounce.t.toFixed(2) + "s" : "none"}, powerUp=${sim.powerUp?.catchT ? `caught@${sim.powerUp.catchT.toFixed(2)}s` : "none"})`
+    `Simulated "${HERO_NAME}": ${sim.broken}/${sim.total} bricks broken in ${T_PLAY}s (${sim.vertices.length} keyframes, catBats=${sim.catBats.length}, pounce=${sim.catPounce ? sim.catPounce.t.toFixed(2) + "s" : "none"}, blast=${sim.catBlast ? sim.catBlast.t.toFixed(2) + "s" : "none"}, powerUp=${sim.powerUp?.catchT ? `caught@${sim.powerUp.catchT.toFixed(2)}s` : "none"})`
   );
 }
 
