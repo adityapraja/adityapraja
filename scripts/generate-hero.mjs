@@ -283,40 +283,18 @@ function simulateAttempt(bricks, speed, angleDeg) {
       catY = CAT_BASE_Y + (MATRIX_MID_Y - CAT_BASE_Y) * ease;
       catFacing = targetX >= catX ? 1 : -1;
 
-      // Trigger pounce catch & matrix scatter once inside the matrix near the ball or at peak
+      // Trigger pounce catch/deflect once inside the matrix near the ball or at peak (without scattering bricks yet)
       if (!catPounce && (p >= 0.96 || (catY <= MATRIX_MID_Y + 26 && Math.hypot(bx - (catX + CAT_W / 2), by - (catY + 14)) <= 56))) {
         catPounce = { t, x: catX + CAT_W / 2, y: catY + 14 };
         catBats.push({ t, x: catX, y: catY });
-        // Catch/deflect ball cleanly downward-sideways
         const curSpeed = Math.hypot(vx, vy);
         vx = (catX + CAT_W / 2 > FIELD.x + FIELD.w / 2 ? -0.65 : 0.65) * curSpeed;
         vy = 0.76 * curSpeed;
         vertices.push({ t, x: bx, y: by, px, pw: curPaddleW });
         lastSampleT = t;
-
-        // Scatter all remaining unhit bricks radially outward from the cat!
-        for (let i = 0; i < bricks.length; i++) {
-          if (!alive[i]) continue;
-          alive[i] = false;
-          const b = bricks[i];
-          const dx = b.cx - catPounce.x;
-          const dy = b.cy - catPounce.y;
-          const dist = Math.max(12, Math.hypot(dx, dy));
-          const delay = Math.min(0.28, (dist / 420) * 0.24);
-          const kick = 34 + (i % 5) * 8;
-          const st = Math.min(T_PLAY - 0.55, t + delay);
-          hitTimes[i] = st;
-          scatterInfo[i] = {
-            t: st,
-            dx: (dx / dist) * kick,
-            dy: (dy / dist) * kick - 10,
-          };
-          brickHits.push({ idx: i, t: st, cx: b.cx, cy: b.cy, scattered: true });
-          broken++;
-        }
       }
     } else if (t >= T_CAT_POUNCE_PEAK && t < T_CAT_LAND) {
-      // Drop smoothly back to the floor after scattering the matrix
+      // Drop smoothly back to the floor
       const p = (t - T_CAT_POUNCE_PEAK) / (T_CAT_LAND - T_CAT_POUNCE_PEAK);
       const easeIn = p * p;
       catY = MATRIX_MID_Y + (CAT_BASE_Y - MATRIX_MID_Y) * easeIn;
@@ -338,6 +316,27 @@ function simulateAttempt(bricks, speed, angleDeg) {
           px,
           pw: curPaddleW,
         };
+
+        // Disintegrate all remaining unhit matrix bricks outward on nuclear detonation
+        for (let i = 0; i < bricks.length; i++) {
+          if (!alive[i]) continue;
+          alive[i] = false;
+          const b = bricks[i];
+          const dx = b.cx - catBlast.x;
+          const dy = b.cy - catBlast.y;
+          const dist = Math.max(12, Math.hypot(dx, dy));
+          const delay = Math.min(0.28, (dist / 540) * 0.26);
+          const kick = 24 + (i % 6) * 7;
+          const st = Math.min(T_PLAY - 0.85, t + delay);
+          hitTimes[i] = st;
+          scatterInfo[i] = {
+            t: st,
+            dx: (dx / dist) * kick,
+            dy: (dy / dist) * kick - 8,
+          };
+          brickHits.push({ idx: i, t: st, cx: b.cx, cy: b.cy, scattered: true });
+          broken++;
+        }
       }
     }
 
@@ -650,7 +649,7 @@ function brickAnimationXml(c, hitTime, scatter, colRatio, t) {
 
   if (scatter) {
     const t0 = Math.max(0.01, scatter.t - 0.005);
-    const tEnd = Math.min(T_PLAY - 0.05, scatter.t + 0.42);
+    const tEnd = Math.min(T_FADEOUT - 0.05, scatter.t + 0.85);
     const tReset = Math.max(tEnd + 0.05, rebuildStart - 0.15);
     const op = sanitizeKeyframes([
       [0, "1"],
@@ -723,15 +722,11 @@ function brickAnimationXml(c, hitTime, scatter, colRatio, t) {
 
 function buildShatterSparksXml(brickHits, t) {
   const dur = `${T_TOTAL}s`;
-  const pairs = [
-    [
-      { dx: -15, dy: -14, color: t.flash },
-      { dx: 14, dy: 14, color: t.secondary },
-    ],
-    [
-      { dx: 15, dy: -13, color: t.flash },
-      { dx: -13, dy: 15, color: t.primary },
-    ],
+  const dirs = [
+    { dx: -15, dy: -14, color: t.flash },
+    { dx: 14, dy: 14, color: t.secondary },
+    { dx: 15, dy: -13, color: t.flash },
+    { dx: -13, dy: 15, color: t.primary },
   ];
 
   const nodes = [];
@@ -741,44 +736,42 @@ function buildShatterSparksXml(brickHits, t) {
     if (hit.t >= T_PLAY - 0.25) continue;
     const t0 = Math.max(0.005, hit.t - 0.005);
     const tEnd = Math.min(T_PLAY, hit.t + 0.28);
-    const dirs = pairs[i % pairs.length];
+    const d = dirs[i % dirs.length];
 
-    for (const d of dirs) {
-      const x0 = fmt(hit.cx - 1.5);
-      const y0 = fmt(hit.cy - 1.5);
-      const x1 = fmt(hit.cx + d.dx);
-      const y1 = fmt(hit.cy + d.dy);
+    const x0 = fmt(hit.cx - 1.5);
+    const y0 = fmt(hit.cy - 1.5);
+    const x1 = fmt(hit.cx + d.dx);
+    const y1 = fmt(hit.cy + d.dy);
 
-      const op = sanitizeKeyframes([
-        [0, "0"],
-        [t0 / T_TOTAL, "0"],
-        [(hit.t + 0.01) / T_TOTAL, "1"],
-        [tEnd / T_TOTAL, "0"],
-        [1, "0"],
-      ]);
-      const xs = sanitizeKeyframes([
-        [0, x0],
-        [t0 / T_TOTAL, x0],
-        [tEnd / T_TOTAL, x1],
-        [1, x0],
-      ]);
-      const ys = sanitizeKeyframes([
-        [0, y0],
-        [t0 / T_TOTAL, y0],
-        [tEnd / T_TOTAL, y1],
-        [1, y0],
-      ]);
+    const op = sanitizeKeyframes([
+      [0, "0"],
+      [t0 / T_TOTAL, "0"],
+      [(hit.t + 0.01) / T_TOTAL, "1"],
+      [tEnd / T_TOTAL, "0"],
+      [1, "0"],
+    ]);
+    const xs = sanitizeKeyframes([
+      [0, x0],
+      [t0 / T_TOTAL, x0],
+      [tEnd / T_TOTAL, x1],
+      [1, x0],
+    ]);
+    const ys = sanitizeKeyframes([
+      [0, y0],
+      [t0 / T_TOTAL, y0],
+      [tEnd / T_TOTAL, y1],
+      [1, y0],
+    ]);
 
-      nodes.push(
-        `<rect x="${x0}" y="${y0}" width="3" height="3" fill="${d.color}" opacity="0">` +
-          `<animate attributeName="opacity" dur="${dur}" repeatCount="indefinite" keyTimes="${op.keyTimes}" values="${op.values}"/>` +
-          `<animate attributeName="x" dur="${dur}" repeatCount="indefinite" keyTimes="${xs.keyTimes}" values="${xs.values}"/>` +
-          `<animate attributeName="y" dur="${dur}" repeatCount="indefinite" keyTimes="${ys.keyTimes}" values="${ys.values}"/>` +
-          `</rect>`
-      );
-    }
+    nodes.push(
+      `<rect x="${x0}" y="${y0}" width="3.5" height="3.5" fill="${d.color}" opacity="0">` +
+        `<animate attributeName="opacity" dur="${dur}" repeatCount="indefinite" keyTimes="${op.keyTimes}" values="${op.values}"/>` +
+        `<animate attributeName="x" dur="${dur}" repeatCount="indefinite" keyTimes="${xs.keyTimes}" values="${xs.values}"/>` +
+        `<animate attributeName="y" dur="${dur}" repeatCount="indefinite" keyTimes="${ys.keyTimes}" values="${ys.values}"/>` +
+        `</rect>`
+    );
   }
-  return nodes.join("\n      ");
+  return nodes.join("\n");
 }
 
 function buildScoreHudXml(brickHits, totalBricks, t) {
