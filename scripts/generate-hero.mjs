@@ -968,32 +968,40 @@ function buildPixelCatXml(sim, t) {
     "..PP....PP.....",
   ];
 
-  const colorMap = {
+  const buildBodyRects = (cMap) => {
+    const rects = [];
+    for (let r = 0; r < CAT_GRID.length; r++) {
+      const row = CAT_GRID[r];
+      let c = 0;
+      while (c < row.length) {
+        const ch = row[c];
+        if (ch === ".") {
+          c++;
+          continue;
+        }
+        let end = c + 1;
+        while (end < row.length && row[end] === ch) end++;
+        rects.push(
+          `<rect x="${fmt(c * ps)}" y="${fmt(r * ps)}" width="${fmt((end - c) * ps)}" height="${fmt(ps)}" fill="${cMap[ch]}"/>`
+        );
+        c = end;
+      }
+    }
+    return rects;
+  };
+
+  const bodyRects = buildBodyRects({
     B: t.ball,
     S: t.secondary,
     E: t.primary,
     P: t.primary,
-  };
-
-  // Merge contiguous horizontal pixels of the same color to minimize SVG nodes
-  const bodyRects = [];
-  for (let r = 0; r < CAT_GRID.length; r++) {
-    const row = CAT_GRID[r];
-    let c = 0;
-    while (c < row.length) {
-      const ch = row[c];
-      if (ch === ".") {
-        c++;
-        continue;
-      }
-      let end = c + 1;
-      while (end < row.length && row[end] === ch) end++;
-      bodyRects.push(
-        `<rect x="${fmt(c * ps)}" y="${fmt(r * ps)}" width="${fmt((end - c) * ps)}" height="${fmt(ps)}" fill="${colorMap[ch]}"/>`
-      );
-      c = end;
-    }
-  }
+  });
+  const angryRects = buildBodyRects({
+    B: "#EF4444",
+    S: "#991B1B",
+    E: "#FEF08A",
+    P: "#DC2626",
+  });
 
   // Translation track across entire loop (parked offscreen before 3.8s and held at blast spot until reset)
   const offX = fmt(FIELD.x + FIELD.w + 18);
@@ -1045,11 +1053,14 @@ function buildPixelCatXml(sim, t) {
   const pawYTrack = sanitizeKeyframes(pawPairs);
   const popOpTrack = sanitizeKeyframes(popPairs);
 
-  // Panic badge right before the nuclear blast after missing the ball
-  const panicOp = sanitizeKeyframes([
+  // Angry red cat + badge right before the nuclear blast after missing the ball
+  const angryOp = sanitizeKeyframes([
     [0, "0"],
-    [(blastT - 0.42) / T_TOTAL, "0"],
-    [(blastT - 0.38) / T_TOTAL, "1"],
+    [(blastT - 0.62) / T_TOTAL, "0"],
+    [(blastT - 0.56) / T_TOTAL, "1"],
+    [(blastT - 0.42) / T_TOTAL, "0.75"],
+    [(blastT - 0.28) / T_TOTAL, "1"],
+    [(blastT - 0.14) / T_TOTAL, "0.75"],
     [(blastT - 0.02) / T_TOTAL, "1"],
     [(blastT + 0.02) / T_TOTAL, "0"],
     [1, "0"],
@@ -1060,7 +1071,7 @@ function buildPixelCatXml(sim, t) {
     <g transform="translate(${offX},${baseCatY})">
       <animateTransform attributeName="transform" type="translate" dur="${dur}" repeatCount="indefinite" keyTimes="${transTrack.keyTimes}" values="${transTrack.values}"/>
       <!-- Cat Pixel Body -->
-      ${bodyRects.join("\n      ")}
+      ${bodyRects.join("")}
       <!-- Wagging Tail Frame A / B -->
       <g>
         <rect x="${fmt(12 * ps)}" y="${fmt(5 * ps)}" width="${fmt(2 * ps)}" height="${fmt(2 * ps)}" fill="${t.ball}"/>
@@ -1082,11 +1093,17 @@ function buildPixelCatXml(sim, t) {
         <rect x="0" y="0" width="44" height="14" fill="${t.hudBg}" stroke="${t.primary}" stroke-width="1"/>
         <text x="22" y="10" text-anchor="middle" class="mono" font-size="8.5" font-weight="600" fill="${t.textPrimary}">^._.^</text>
       </g>
-      <!-- Panic Badge Before Blast -->
-      <g opacity="0" transform="translate(-8, -19)">
-        <animate attributeName="opacity" dur="${dur}" repeatCount="indefinite" keyTimes="${panicOp.keyTimes}" values="${panicOp.values}"/>
-        <rect x="0" y="0" width="52" height="15" fill="${t.hudBg}" stroke="${t.secondary}" stroke-width="1.2"/>
-        <text x="26" y="10.5" text-anchor="middle" class="mono" font-size="8.5" font-weight="600" fill="${t.flash}">! X_X !</text>
+      <!-- Angry Red Cat Overlay + Badge Before Blast -->
+      <g opacity="0">
+        <animate attributeName="opacity" dur="${dur}" repeatCount="indefinite" keyTimes="${angryOp.keyTimes}" values="${angryOp.values}"/>
+        ${angryRects.join("")}
+        <rect x="${fmt(12 * ps)}" y="${fmt(5 * ps)}" width="${fmt(2 * ps)}" height="${fmt(2 * ps)}" fill="#EF4444"/>
+        <rect x="${fmt(13 * ps)}" y="${fmt(4 * ps)}" width="${fmt(2 * ps)}" height="${fmt(1 * ps)}" fill="#FEF08A"/>
+        <rect x="${fmt(0 * ps)}" y="${fmt(6 * ps)}" width="${fmt(2 * ps)}" height="${fmt(2 * ps)}" fill="#DC2626"/>
+        <g transform="translate(-8, -19)">
+          <rect x="0" y="0" width="54" height="15" fill="#1F0909" stroke="#EF4444" stroke-width="1.2"/>
+          <text x="27" y="10.5" text-anchor="middle" class="mono" font-size="8.5" font-weight="600" fill="#FEF08A">&gt;:[ !!!</text>
+        </g>
       </g>
     </g>
   </g>`;
