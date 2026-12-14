@@ -11,30 +11,80 @@ import fs from "node:fs";
 import path from "node:path";
 import { SYS_THEMES, escapeXml, sharedFontCss, renderHudHeader, renderCornerBrackets } from "./ui-theme.mjs";
 
+const ICON_PATHS = JSON.parse(
+  fs.readFileSync(path.resolve(process.cwd(), "scripts", "stack-icons.json"), "utf8")
+);
+
 const STACK_DOMAINS = [
   {
     code: "01",
-    domain: "FRONTEND",
+    domain: "LANGUAGE",
     accent: "primary",
-    items: ["REACT", "NEXT.JS", "TYPESCRIPT", "JAVASCRIPT"],
+    x: 24,
+    y: 46,
+    w: 274,
+    h: 96,
+    items: [
+      { slug: "javascript", name: "JavaScript", dark: "#F7DF1E", light: "#CA8A04" },
+      { slug: "typescript", name: "TypeScript", dark: "#3178C6", light: "#2563EB" },
+      { slug: "python", name: "Python", dark: "#3776AB", light: "#2563EB" },
+    ],
   },
   {
     code: "02",
-    domain: "BACKEND",
+    domain: "FRONTEND",
     accent: "secondary",
-    items: ["NODE.JS", "EXPRESS", "PYTHON", "MERN"],
+    x: 312,
+    y: 46,
+    w: 275,
+    h: 96,
+    items: [
+      { slug: "react", name: "React", dark: "#61DAFB", light: "#0284C7" },
+      { slug: "nextdotjs", name: "Next.js", dark: "#FFFFFF", light: "#18181B" },
+      { slug: "html5", name: "HTML5", dark: "#E34F26", light: "#EA580C" },
+      { slug: "css", name: "CSS3", dark: "#A855F7", light: "#7E22CE" },
+    ],
   },
   {
     code: "03",
-    domain: "DATABASE",
-    accent: "amber",
-    items: ["MONGODB", "POSTGRESQL", "SQL"],
+    domain: "BACKEND",
+    accent: "primary",
+    x: 601,
+    y: 46,
+    w: 275,
+    h: 96,
+    items: [
+      { slug: "nodedotjs", name: "Node.js", dark: "#5FA04E", light: "#15803D" },
+      { slug: "express", name: "Express", dark: "#FFFFFF", light: "#18181B" },
+    ],
   },
   {
     code: "04",
-    domain: "DEVOPS & OS",
+    domain: "DATABASES",
+    accent: "secondary",
+    x: 24,
+    y: 154,
+    w: 419,
+    h: 96,
+    items: [
+      { slug: "mongodb", name: "MongoDB", dark: "#47A248", light: "#15803D" },
+      { slug: "postgresql", name: "PostgreSQL", dark: "#60A5FA", light: "#1D4ED8" },
+    ],
+  },
+  {
+    code: "05",
+    domain: "DEVOPS & TOOLS",
     accent: "cyan",
-    items: ["DOCKER", "LINUX", "GIT", "CI/CD"],
+    x: 457,
+    y: 154,
+    w: 419,
+    h: 96,
+    items: [
+      { slug: "docker", name: "Docker", dark: "#2496ED", light: "#0369A1" },
+      { slug: "linux", name: "Linux", dark: "#FBBF24", light: "#B45309" },
+      { slug: "git", name: "Git", dark: "#F05032", light: "#DC2626" },
+      { slug: "githubactions", name: "GitHub Actions", dark: "#2088FF", light: "#1D4ED8" },
+    ],
   },
 ];
 
@@ -144,6 +194,7 @@ function renderAboutTerminalSvg(mode) {
     <text x="34" y="143" class="mono" font-size="12" font-weight="600" fill="${t.secondary}">OS</text>
     <text x="128" y="143" class="mono" font-size="12" fill="${t.textSecondary}">::</text>
     <text x="150" y="143" class="mono" font-size="12" fill="${t.textPrimary}">Arch Linux</text>
+    <text x="236" y="143" class="mono" font-size="11.5" fill="${t.textSecondary}"># i use arch btw</text>
   </g>
 
   <!-- Line 5: FOCUS -->
@@ -185,33 +236,27 @@ function renderAboutTerminalSvg(mode) {
 function renderStackSvg(mode) {
   const t = SYS_THEMES[mode];
   const W = 900;
-  const H = 236;
+  const H = 264;
+  const tile = 42;
+  const gap = 12;
 
-  const cardW = 419;
-  const cardH = 82;
-  const gapX = 14;
-  const gapY = 12;
-  const startX = 24;
-  const startY = 46;
-
-  const cardsXml = STACK_DOMAINS.map((dom, idx) => {
-    const col = idx % 2;
-    const row = Math.floor(idx / 2);
-    const cx = startX + col * (cardW + gapX);
-    const cy = startY + row * (cardH + gapY);
+  const cardsXml = STACK_DOMAINS.map((dom) => {
+    const { x: cx, y: cy, w: cardW, h: cardH } = dom;
     const color = t[dom.accent] || t.primary;
 
-    let chipX = cx + 16;
-    const chipY = cy + 42;
-    const chipsXml = dom.items
-      .map((label) => {
-        const cw = Math.max(54, label.length * 6.8 + 24);
-        const x = chipX;
-        chipX += cw + 8;
-        return `<g transform="translate(${x.toFixed(1)}, ${chipY})">
-      <rect x="0" y="0" width="${cw.toFixed(1)}" height="26" fill="${t.insetBg}" stroke="${t.border}"/>
-      <rect x="8" y="10" width="5" height="5" fill="${color}"/>
-      <text x="18" y="16.5" class="mono" font-size="10.5" font-weight="600" fill="${t.textPrimary}" letter-spacing="0.04em">${escapeXml(label)}</text>
+    const iconsXml = dom.items
+      .map((item, idx) => {
+        const ix = cx + 16 + idx * (tile + gap);
+        const iy = cy + 40;
+        const pathData = ICON_PATHS[item.slug] || "";
+        const iconFill = item[mode] || t.textPrimary;
+        return `<g transform="translate(${ix}, ${iy})">
+      <title>${escapeXml(item.name)}</title>
+      <rect x="0" y="0" width="${tile}" height="${tile}" fill="${t.insetBg}" stroke="${t.border}"/>
+      <rect x="0" y="0" width="4" height="4" fill="${color}"/>
+      <g transform="translate(10, 10) scale(0.9167)">
+        <path d="${pathData}" fill="${iconFill}"/>
+      </g>
     </g>`;
       })
       .join("\n  ");
@@ -220,24 +265,24 @@ function renderStackSvg(mode) {
     <rect x="${cx}" y="${cy}" width="${cardW}" height="${cardH}" fill="${t.panelBg}" stroke="${t.border}"/>
     <path d="M ${cx} ${cy + 9} V ${cy} H ${cx + 9}" fill="none" stroke="${color}" stroke-width="1.5"/>
     <path d="M ${cx + cardW - 9} ${cy + cardH} H ${cx + cardW} V ${cy + cardH - 9}" fill="none" stroke="${color}" stroke-width="1.5"/>
-    <rect x="${cx + 16}" y="${cy + 15}" width="4" height="12" fill="${color}"/>
-    <text x="${cx + 26}" y="${cy + 25}" class="mono" font-size="11.5" font-weight="600" fill="${t.textPrimary}" letter-spacing="0.07em">${escapeXml(dom.code)} // ${escapeXml(dom.domain)}</text>
-    <text x="${cx + cardW - 16}" y="${cy + 25}" text-anchor="end" class="mono" font-size="10" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.05em">[0${dom.items.length} MODULES]</text>
-    ${chipsXml}
+    <rect x="${cx + 16}" y="${cy + 14}" width="4" height="12" fill="${color}"/>
+    <text x="${cx + 26}" y="${cy + 24}" class="mono" font-size="11.5" font-weight="600" fill="${t.textPrimary}" letter-spacing="0.07em">${escapeXml(dom.code)} // ${escapeXml(dom.domain)}</text>
+    <text x="${cx + cardW - 16}" y="${cy + 24}" text-anchor="end" class="mono" font-size="10" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.05em">[0${dom.items.length}]</text>
+    ${iconsXml}
   </g>`;
   }).join("\n  ");
 
-  const allLabels = STACK_DOMAINS.flatMap((d) => d.items).join(", ");
+  const allLabels = STACK_DOMAINS.flatMap((d) => d.items.map((i) => i.name)).join(", ");
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-labelledby="stack-title stack-desc">
   <title id="stack-title">System Interface Domain Stack Matrix</title>
-  <desc id="stack-desc">Technologies grouped by domain: ${escapeXml(allLabels)}</desc>
+  <desc id="stack-desc">Icon-only technology stack divided into Language, Frontend, Backend, Databases, and DevOps &amp; Tools: ${escapeXml(allLabels)}</desc>
   <defs>
     <style>${sharedFontCss()}</style>
   </defs>
 
   <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" fill="${t.bg}" stroke="${t.border}"/>
-  ${renderHudHeader(t, W, "[ STACK ] // DOMAIN MATRIX", "04 DOMAINS  •  FULL-STACK & DEVOPS", 224)}
+  ${renderHudHeader(t, W, "[ STACK ] // DOMAIN MATRIX", "05 DOMAINS  •  FULL-STACK & DEVOPS", 224)}
   ${cardsXml}
 </svg>
 `;

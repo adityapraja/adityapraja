@@ -9,6 +9,7 @@ on:
     paths:
       - scripts/github-stats-card.mjs
       - scripts/profile-cards.mjs
+      - scripts/stack-icons.json
       - scripts/ui-theme.mjs
       - .github/workflows/github-stats.yml
 

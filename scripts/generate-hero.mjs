@@ -95,38 +95,38 @@ const THEMES = {
   dark: {
     bg: "#0A0A0C",
     panelBg: "#0F0F13",
-    hudBg: "#131612",
+    hudBg: "#1A110B",
     border: "#27272A",
-    primary: "#7A9F65",
-    secondary: "#756A9F",
+    primary: "#FF6B2C",
+    secondary: "#F59E0B",
     flash: "#FFFFFF",
     textPrimary: "#FFFFFF",
     textSecondary: "#A1A1AA",
-    unlitDot: "#7A9F65",
+    unlitDot: "#FF6B2C",
     unlitOpacity: 0.08,
     ball: "#FFFFFF",
-    ballGlow: "#756A9F",
-    paddle: "#756A9F",
-    paddleCore: "#7A9F65",
-    gridDot: "#7A9F65",
+    ballGlow: "#F59E0B",
+    paddle: "#F59E0B",
+    paddleCore: "#FF6B2C",
+    gridDot: "#FF6B2C",
     gridOpacity: 0.055,
   },
   light: {
     bg: "#FAFAFB",
     panelBg: "#FFFFFF",
-    hudBg: "#F1F5EE",
+    hudBg: "#FFF3EC",
     border: "#E4E4E7",
-    primary: "#4E733B",
-    secondary: "#5B5086",
+    primary: "#EA580C",
+    secondary: "#D97706",
     flash: "#18181B",
     textPrimary: "#18181B",
     textSecondary: "#52525B",
     unlitDot: "#18181B",
     unlitOpacity: 0.07,
     ball: "#18181B",
-    ballGlow: "#5B5086",
-    paddle: "#5B5086",
-    paddleCore: "#4E733B",
+    ballGlow: "#D97706",
+    paddle: "#D97706",
+    paddleCore: "#EA580C",
     gridDot: "#18181B",
     gridOpacity: 0.04,
   },
@@ -1109,7 +1109,7 @@ function buildPixelCatXml(sim, t) {
   </g>`;
 }
 
-function buildNuclearBlastXml(sim, t) {
+function buildNuclearBlastXml(sim, t, mode) {
   if (!sim.catBlast) return "";
   const dur = `${T_TOTAL}s`;
   const bt = sim.catBlast.t;
@@ -1171,29 +1171,61 @@ function buildNuclearBlastXml(sim, t) {
       `</rect>`;
   };
 
-  // 3. Rising pixel nuclear mushroom cloud
+  // 3. Realistic multi-layered pixel nuclear mushroom cloud + ground surge
   const cloudOp = sanitizeKeyframes([
     [0, "0"],
     [(bt - 0.01) / T_TOTAL, "0"],
-    [(bt + 0.06) / T_TOTAL, "1"],
-    [(bt + 1.15) / T_TOTAL, "1"],
-    [(tEnd - 0.05) / T_TOTAL, "0"],
+    [(bt + 0.05) / T_TOTAL, "1"],
+    [(bt + 1.25) / T_TOTAL, "1"],
+    [(tEnd - 0.04) / T_TOTAL, "0"],
     [1, "0"],
   ]);
   const cloudRise = sanitizeKeyframes([
     [0, `${fmt(bx)},${fmt(by)}`],
     [bt / T_TOTAL, `${fmt(bx)},${fmt(by)}`],
     [(bt + 0.35) / T_TOTAL, `${fmt(bx)},${fmt(by - 78)}`],
-    [(bt + 1.25) / T_TOTAL, `${fmt(bx)},${fmt(by - 94)}`],
+    [(bt + 1.35) / T_TOTAL, `${fmt(bx)},${fmt(by - 96)}`],
     [1, `${fmt(bx)},${fmt(by)}`],
   ]);
+  const cloudScale = sanitizeKeyframes([
+    [0, "0.45 0.45"],
+    [bt / T_TOTAL, "0.45 0.45"],
+    [(bt + 0.32) / T_TOTAL, "0.95 0.95"],
+    [(bt + 1.25) / T_TOTAL, "1.14 1.08"],
+    [1, "0.45 0.45"],
+  ]);
+  const surgeScale = sanitizeKeyframes([
+    [0, "0.5 1"],
+    [bt / T_TOTAL, "0.5 1"],
+    [(bt + 0.45) / T_TOTAL, "1.15 1"],
+    [(bt + 1.25) / T_TOTAL, "1.45 0.85"],
+    [1, "0.5 1"],
+  ]);
+  const wilsonW = sanitizeKeyframes([
+    [0, "28"],
+    [(bt + 0.1) / T_TOTAL, "28"],
+    [(bt + 0.65) / T_TOTAL, "82"],
+    [(bt + 1.2) / T_TOTAL, "96"],
+    [1, "28"],
+  ]);
+  const wilsonX = sanitizeKeyframes([
+    [0, "-14"],
+    [(bt + 0.1) / T_TOTAL, "-14"],
+    [(bt + 0.65) / T_TOTAL, "-41"],
+    [(bt + 1.2) / T_TOTAL, "-48"],
+    [1, "-14"],
+  ]);
+  const ashDark = mode === "dark" ? "#3F3F46" : "#52525B";
+  const ashMid = mode === "dark" ? "#52525B" : "#71717A";
+  const emberRed = "#EF4444";
+  const hotCore = "#FEF08A";
 
   // 4. Four bold flying debris pixels
   const debrisDirs = [
     { dx: -95, dy: -115, c: t.flash },
     { dx: 105, dy: -108, c: t.secondary },
     { dx: -60, dy: -145, c: t.primary },
-    { dx: 68, dy: -138, c: t.flash },
+    { dx: 68, dy: -138, c: hotCore },
   ];
   const debrisXml = debrisDirs
     .map((d) => {
@@ -1238,25 +1270,62 @@ function buildNuclearBlastXml(sim, t) {
     <!-- Flying Blast Debris -->
     ${debrisXml}
 
-    <!-- Rising Pixel Mushroom Cloud -->
+    <!-- Ground Base Surge Ring -->
+    <g opacity="0">
+      <animate attributeName="opacity" dur="${dur}" repeatCount="indefinite" keyTimes="${cloudOp.keyTimes}" values="${cloudOp.values}"/>
+      <g transform="translate(${fmt(bx)},${fmt(by)})">
+        <g transform="scale(0.5 1)">
+          <animateTransform attributeName="transform" type="scale" dur="${dur}" repeatCount="indefinite" keyTimes="${surgeScale.keyTimes}" values="${surgeScale.values}"/>
+          <rect x="-52" y="-8" width="104" height="10" fill="${ashDark}"/>
+          <rect x="-42" y="-12" width="84" height="6" fill="${ashMid}"/>
+          <rect x="-32" y="-6" width="64" height="6" fill="${emberRed}"/>
+          <rect x="-18" y="-8" width="36" height="6" fill="${t.primary}"/>
+          <rect x="-10" y="-6" width="20" height="4" fill="${hotCore}"/>
+        </g>
+      </g>
+    </g>
+
+    <!-- Rising Volumetric Pixel Mushroom Cloud -->
     <g opacity="0">
       <animate attributeName="opacity" dur="${dur}" repeatCount="indefinite" keyTimes="${cloudOp.keyTimes}" values="${cloudOp.values}"/>
       <g transform="translate(${fmt(bx)},${fmt(by)})">
         <animateTransform attributeName="transform" type="translate" dur="${dur}" repeatCount="indefinite" keyTimes="${cloudRise.keyTimes}" values="${cloudRise.values}"/>
-        <!-- Base Blast Dust -->
-        <rect x="-34" y="68" width="68" height="10" fill="${t.secondary}"/>
-        <rect x="-22" y="60" width="44" height="10" fill="${t.primary}"/>
-        <!-- Stem -->
-        <rect x="-12" y="18" width="24" height="46" fill="${t.ball}"/>
-        <rect x="-7" y="22" width="14" height="40" fill="${t.primary}"/>
-        <!-- Mushroom Cap Tiers -->
-        <rect x="-46" y="-8" width="92" height="26" fill="${t.secondary}"/>
-        <rect x="-56" y="-22" width="112" height="20" fill="${t.ball}"/>
-        <rect x="-44" y="-34" width="88" height="16" fill="${t.primary}"/>
-        <rect x="-26" y="-42" width="52" height="10" fill="${t.flash}"/>
+        <g transform="scale(0.45 0.45)">
+          <animateTransform attributeName="transform" type="scale" dur="${dur}" repeatCount="indefinite" keyTimes="${cloudScale.keyTimes}" values="${cloudScale.values}"/>
+          <!-- Tapered Stem (soot shadow -> fiery orange -> plasma core) -->
+          <rect x="-16" y="54" width="32" height="22" fill="${ashDark}"/>
+          <rect x="-13" y="14" width="26" height="58" fill="${ashMid}"/>
+          <rect x="-10" y="14" width="20" height="56" fill="${emberRed}"/>
+          <rect x="-7" y="16" width="14" height="54" fill="${t.primary}"/>
+          <rect x="-3" y="16" width="6" height="52" fill="${hotCore}"/>
+          <!-- Wilson Condensation Vapor Collar -->
+          <rect x="-14" y="28" width="28" height="4" fill="${t.flash}" opacity="0.85">
+            <animate attributeName="width" dur="${dur}" repeatCount="indefinite" keyTimes="${wilsonW.keyTimes}" values="${wilsonW.values}"/>
+            <animate attributeName="x" dur="${dur}" repeatCount="indefinite" keyTimes="${wilsonX.keyTimes}" values="${wilsonX.values}"/>
+          </rect>
+          <!-- Cap Outer Soot & Cauliflower Lobes -->
+          <rect x="-56" y="-18" width="112" height="28" fill="${ashDark}"/>
+          <rect x="-64" y="-12" width="128" height="16" fill="${ashMid}"/>
+          <rect x="-48" y="-34" width="96" height="20" fill="${ashDark}"/>
+          <rect x="-30" y="-44" width="60" height="14" fill="${ashMid}"/>
+          <!-- Glowing Underbelly & Torus Roll -->
+          <rect x="-46" y="4" width="92" height="12" fill="${emberRed}"/>
+          <rect x="-38" y="8" width="76" height="10" fill="${t.primary}"/>
+          <rect x="-52" y="-14" width="104" height="20" fill="${emberRed}"/>
+          <rect x="-44" y="-24" width="88" height="22" fill="${t.primary}"/>
+          <!-- Incandescent Amber & White-Hot Crown -->
+          <rect x="-36" y="-28" width="72" height="18" fill="${t.secondary}"/>
+          <rect x="-24" y="-36" width="48" height="18" fill="${hotCore}"/>
+          <rect x="-14" y="-40" width="28" height="10" fill="#FFFFFF"/>
+          <!-- Asymmetric Billowing Smoke Highlights -->
+          <rect x="-60" y="-22" width="14" height="10" fill="${ashMid}"/>
+          <rect x="46" y="-24" width="16" height="12" fill="${ashMid}"/>
+          <rect x="-26" y="10" width="12" height="8" fill="${ashDark}"/>
+          <rect x="14" y="10" width="12" height="8" fill="${ashDark}"/>
+        </g>
         <!-- Telemetry Tag -->
-        <rect x="-46" y="-62" width="92" height="15" fill="${t.hudBg}" stroke="${t.secondary}" stroke-width="1"/>
-        <text x="0" y="-51.5" text-anchor="middle" class="mono" font-size="8.5" font-weight="600" fill="${t.textPrimary}">CAT_NUKE // 404</text>
+        <rect x="-46" y="-64" width="92" height="15" fill="${t.hudBg}" stroke="${t.primary}" stroke-width="1"/>
+        <text x="0" y="-53.5" text-anchor="middle" class="mono" font-size="8.5" font-weight="600" fill="${t.textPrimary}">CAT_NUKE // 404</text>
       </g>
     </g>
   </g>`;
@@ -1405,7 +1474,7 @@ function renderSvg(mode, matrix, sim, track) {
   const wallPulsesXml = buildWallPulsesXml(sim.wallHits, t);
   const powerUpXml = buildPowerUpXml(sim.powerUp, t);
   const catXml = buildPixelCatXml(sim, t);
-  const blastXml = buildNuclearBlastXml(sim, t);
+  const blastXml = buildNuclearBlastXml(sim, t, mode);
   const disintXml = buildDisintegrationXml(sim, t);
 
   const startX = FIELD.x + FIELD.w / 2;

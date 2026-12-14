@@ -25,7 +25,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/stack-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="assets/stack-light.svg" />
-    <img alt="Tech stack matrix — Frontend, Backend, Database, DevOps & OS" src="assets/stack-dark.svg" width="100%" />
+    <img alt="Tech stack matrix — Language, Frontend, Backend, Databases, DevOps & Tools" src="assets/stack-dark.svg" width="100%" />
   </picture>
 </div>
 

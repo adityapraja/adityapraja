@@ -5,9 +5,9 @@
       .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }</style>
   </defs>
   <rect x="0.5" y="0.5" width="227" height="43" fill="#0A0A0C" stroke="#27272A"/>
-  <rect x="8" y="8" width="28" height="28" fill="#131612" stroke="#756A9F" stroke-opacity="0.55"/>
-  <rect x="14.5" y="16.5" width="15" height="11" fill="none" stroke="#756A9F" stroke-width="1.6"/><path d="M15 17.2L22 22.6l7-5.4" fill="none" stroke="#756A9F" stroke-width="1.6"/>
+  <rect x="8" y="8" width="28" height="28" fill="#1A110B" stroke="#F59E0B" stroke-opacity="0.55"/>
+  <rect x="14.5" y="16.5" width="15" height="11" fill="none" stroke="#F59E0B" stroke-width="1.6"/><path d="M15 17.2L22 22.6l7-5.4" fill="none" stroke="#F59E0B" stroke-width="1.6"/>
   <text x="46" y="20" class="mono" font-size="11" font-weight="600" fill="#FFFFFF" letter-spacing="0.06em">EMAIL // DIRECT</text>
   <text x="46" y="33" class="mono" font-size="9.5" fill="#A1A1AA" letter-spacing="0.04em">ADITYAPRAJA07@GMAIL</text>
-  <rect x="207" y="19" width="6" height="6" fill="#756A9F"/>
+  <rect x="207" y="19" width="6" height="6" fill="#F59E0B"/>
 </svg>

@@ -9,14 +9,14 @@
 
   <rect x="0.5" y="0.5" width="439" height="171" fill="#0A0A0C" stroke="#27272A"/>
   
-  <path d="M 0.5 10.5 V 0.5 H 10.5" fill="none" stroke="#7A9F65" stroke-width="1.5"/>
-  <path d="M 429.5 0.5 H 439.5 V 10.5" fill="none" stroke="#756A9F" stroke-width="1.5"/>
-  <path d="M 0.5 161.5 V 171.5 H 10.5" fill="none" stroke="#756A9F" stroke-width="1.5"/>
-  <path d="M 429.5 171.5 H 439.5 V 161.5" fill="none" stroke="#7A9F65" stroke-width="1.5"/>
+  <path d="M 0.5 10.5 V 0.5 H 10.5" fill="none" stroke="#FF6B2C" stroke-width="1.5"/>
+  <path d="M 429.5 0.5 H 439.5 V 10.5" fill="none" stroke="#F59E0B" stroke-width="1.5"/>
+  <path d="M 0.5 161.5 V 171.5 H 10.5" fill="none" stroke="#F59E0B" stroke-width="1.5"/>
+  <path d="M 429.5 171.5 H 439.5 V 161.5" fill="none" stroke="#FF6B2C" stroke-width="1.5"/>
 
   <!-- Top Card Header -->
-  <rect x="20" y="16" width="84" height="20" fill="#131612" stroke="#756A9F" stroke-opacity="0.55"/>
-  <rect x="29" y="23" width="6" height="6" fill="#756A9F"/>
+  <rect x="20" y="16" width="84" height="20" fill="#1A110B" stroke="#F59E0B" stroke-opacity="0.55"/>
+  <rect x="29" y="23" width="6" height="6" fill="#F59E0B"/>
   <text x="41" y="29.5" class="mono" font-size="10.5" font-weight="600" fill="#FFFFFF" letter-spacing="0.06em">PRJ_02</text>
 
   <text x="418" y="29.5" text-anchor="end" class="mono" font-size="10.5" font-weight="600" fill="#A1A1AA">JAVASCRIPT  •  ★ 0</text>
@@ -40,6 +40,6 @@
     </g>
 
   <!-- Footer Action -->
-  <text x="418" y="137" text-anchor="end" class="mono" font-size="10.5" font-weight="600" fill="#756A9F">OPEN_REPO →</text>
+  <text x="418" y="137" text-anchor="end" class="mono" font-size="10.5" font-weight="600" fill="#F59E0B">OPEN_REPO →</text>
   <text x="22" y="159" class="mono" font-size="9.5" fill="#A1A1AA" opacity="0.75">GITHUB.COM/ADITYAPRAJA/CAPACITY-CONNECT  •  SYNC: 2026-12-11</text>
 </svg>

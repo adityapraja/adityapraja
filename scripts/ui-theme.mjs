@@ -1,6 +1,5 @@
 /**
- * Shared System Interface design tokens and sharp-cornered SVG frame helpers
- * derived from docs/system-interface-7-DESIGN.md.
+ * Shared System Interface design tokens (Modern Orange palette) and sharp-cornered SVG helpers.
  */
 
 export const SYS_THEMES = {
@@ -8,33 +7,33 @@ export const SYS_THEMES = {
     bg: "#0A0A0C",
     panelBg: "#111115",
     insetBg: "#0D0D11",
-    hudBg: "#131612",
+    hudBg: "#1A110B",
     border: "#27272A",
-    primary: "#7A9F65",
-    secondary: "#756A9F",
-    hard: "#C97A63",
-    amber: "#D1A158",
-    cyan: "#5B9AA0",
+    primary: "#FF6B2C",
+    secondary: "#F59E0B",
+    hard: "#EF4444",
+    amber: "#FBBF24",
+    cyan: "#FB923C",
     textPrimary: "#FFFFFF",
     textSecondary: "#A1A1AA",
     track: "#1C1C22",
-    heat: ["#18181E", "#283623", "#445D3A", "#5F7E50", "#7A9F65"],
+    heat: ["#18181E", "#431D0E", "#7C3315", "#C24E1E", "#FF6B2C"],
   },
   light: {
     bg: "#FAFAFB",
     panelBg: "#FFFFFF",
     insetBg: "#F7F7F9",
-    hudBg: "#F1F5EE",
+    hudBg: "#FFF3EC",
     border: "#E4E4E7",
-    primary: "#4E733B",
-    secondary: "#5B5086",
-    hard: "#B55D47",
-    amber: "#A87424",
-    cyan: "#3B747A",
+    primary: "#EA580C",
+    secondary: "#D97706",
+    hard: "#DC2626",
+    amber: "#B45309",
+    cyan: "#C2410C",
     textPrimary: "#18181B",
     textSecondary: "#52525B",
     track: "#F4F4F5",
-    heat: ["#F4F4F5", "#D7E4CE", "#A7C496", "#789F63", "#4E733B"],
+    heat: ["#F4F4F5", "#FFEDD5", "#FDBA74", "#F97316", "#EA580C"],
   },
 };
 
