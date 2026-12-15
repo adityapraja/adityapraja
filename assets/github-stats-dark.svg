@@ -37,7 +37,7 @@
   <text x="304" y="68" class="mono" font-size="11" font-weight="600" fill="#A1A1AA" letter-spacing="0.08em">REPOSITORIES</text>
 
   <text x="304" y="92" class="mono" font-size="11" fill="#A1A1AA">PUBLIC</text>
-  <text x="542" y="92" text-anchor="end" class="mono" font-size="12" font-weight="600" fill="#FFFFFF">18</text>
+  <text x="542" y="92" text-anchor="end" class="mono" font-size="12" font-weight="600" fill="#FFFFFF">25</text>
 
   <text x="304" y="113" class="mono" font-size="11" fill="#A1A1AA">STARS</text>
   <text x="542" y="113" text-anchor="end" class="mono" font-size="12" font-weight="600" fill="#FF6B2C">0</text>
@@ -52,26 +52,26 @@
   <rect x="574" y="46" width="302" height="122" fill="#111115" stroke="#27272A"/>
   <text x="592" y="68" class="mono" font-size="11" font-weight="600" fill="#A1A1AA" letter-spacing="0.08em">LANGUAGES</text>
   <rect x="592" y="82" width="266" height="8" fill="#1C1C22"/>
-  <rect x="592" y="82" width="102" height="8" fill="#FF6B2C"/>
-  <rect x="694" y="82" width="92" height="8" fill="#F59E0B"/>
-  <rect x="786" y="82" width="66" height="8" fill="#FBBF24"/>
-  <rect x="852" y="82" width="4" height="8" fill="#FB923C"/>
-  <rect x="856" y="82" width="2" height="8" fill="#EF4444"/>
+  <rect x="592" y="82" width="214" height="8" fill="#FF6B2C"/>
+  <rect x="806" y="82" width="32" height="8" fill="#F59E0B"/>
+  <rect x="838" y="82" width="6" height="8" fill="#FBBF24"/>
+  <rect x="844" y="82" width="4" height="8" fill="#FB923C"/>
+  <rect x="848" y="82" width="4" height="8" fill="#EF4444"/>
   <rect x="592" y="102" width="7" height="7" fill="#FF6B2C"/>
   <text x="605" y="110" class="mono" font-size="11" font-weight="600" fill="#FFFFFF">JavaScript</text>
-  <text x="716" y="110" text-anchor="end" class="mono" font-size="11" fill="#A1A1AA">38.3%</text>
+  <text x="716" y="110" text-anchor="end" class="mono" font-size="11" fill="#A1A1AA">80.5%</text>
   <rect x="728" y="102" width="7" height="7" fill="#F59E0B"/>
   <text x="741" y="110" class="mono" font-size="11" font-weight="600" fill="#FFFFFF">TypeScript</text>
-  <text x="852" y="110" text-anchor="end" class="mono" font-size="11" fill="#A1A1AA">34.6%</text>
+  <text x="852" y="110" text-anchor="end" class="mono" font-size="11" fill="#A1A1AA">11.9%</text>
   <rect x="592" y="121" width="7" height="7" fill="#FBBF24"/>
-  <text x="605" y="129" class="mono" font-size="11" font-weight="600" fill="#FFFFFF">HTML</text>
-  <text x="716" y="129" text-anchor="end" class="mono" font-size="11" fill="#A1A1AA">24.9%</text>
+  <text x="605" y="129" class="mono" font-size="11" font-weight="600" fill="#FFFFFF">CSS</text>
+  <text x="716" y="129" text-anchor="end" class="mono" font-size="11" fill="#A1A1AA">2.3%</text>
   <rect x="728" y="121" width="7" height="7" fill="#FB923C"/>
   <text x="741" y="129" class="mono" font-size="11" font-weight="600" fill="#FFFFFF">Python</text>
-  <text x="852" y="129" text-anchor="end" class="mono" font-size="11" fill="#A1A1AA">1.3%</text>
+  <text x="852" y="129" text-anchor="end" class="mono" font-size="11" fill="#A1A1AA">1.5%</text>
   <rect x="592" y="140" width="7" height="7" fill="#EF4444"/>
-  <text x="605" y="148" class="mono" font-size="11" font-weight="600" fill="#FFFFFF">C</text>
-  <text x="716" y="148" text-anchor="end" class="mono" font-size="11" fill="#A1A1AA">0.4%</text>
+  <text x="605" y="148" class="mono" font-size="11" font-weight="600" fill="#FFFFFF">HTML</text>
+  <text x="716" y="148" text-anchor="end" class="mono" font-size="11" fill="#A1A1AA">0.9%</text>
 
   <!-- Bento Row 2: 52-Week Activity Waveform -->
   <rect x="24" y="182" width="852" height="168" fill="#111115" stroke="#27272A"/>
