@@ -8,7 +8,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { SYS_THEMES, escapeXml, sharedFontCss, renderHudHeader, renderCornerBrackets } from "./ui-theme.mjs";
+import { SYS_THEMES, escapeXml, sharedFontCss, renderHudHeader } from "./ui-theme.mjs";
 
 const GITHUB_USERNAME = process.env.GITHUB_USERNAME || "adityapraja";
 const TOKEN = process.env.ACCESS_TOKEN || process.env.GITHUB_TOKEN || "";
@@ -322,52 +322,46 @@ function renderSvg(mode, stats) {
   <!-- Outer System Interface Container -->
   <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" fill="${t.bg}" stroke="${t.border}"/>
 
-  ${renderHudHeader(t, W, `[ GITHUB ] // ${stats.username}`, `LATEST_PUSH: ${stats.latestPushRepo}  •  SYNC: ${updatedAt}  •  ONLINE`, 238)}
+  ${renderHudHeader(t, W, `[ GITHUB ] // ${stats.username}`, `LATEST: ${stats.latestPushRepo}  •  ${updatedAt}`)}
 
   <!-- Bento Row 1, Card 1: Contributions & Streaks -->
   <rect x="24" y="46" width="248" height="122" fill="${t.panelBg}" stroke="${t.border}"/>
-  ${renderCornerBrackets(t, 24, 46, 248, 122, 8)}
   <text x="42" y="68" class="mono" font-size="11" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.08em">CONTRIBUTIONS (1Y)</text>
   <text x="42" y="108" class="sans" font-size="36" font-weight="600" fill="${t.textPrimary}">${stats.totalContributions1Y.toLocaleString("en-US")}</text>
 
   <line x1="42" y1="120" x2="254" y2="120" stroke="${t.border}"/>
-  <text x="42" y="138" class="mono" font-size="10" font-weight="600" fill="${t.textSecondary}">STREAK_CUR</text>
+  <text x="42" y="138" class="mono" font-size="10" font-weight="600" fill="${t.textSecondary}">CURRENT</text>
   <text x="42" y="155" class="mono" font-size="14" font-weight="600" fill="${t.primary}">${current} DAYS</text>
-  <text x="154" y="138" class="mono" font-size="10" font-weight="600" fill="${t.textSecondary}">STREAK_MAX</text>
+  <text x="154" y="138" class="mono" font-size="10" font-weight="600" fill="${t.textSecondary}">LONGEST</text>
   <text x="154" y="155" class="mono" font-size="14" font-weight="600" fill="${t.secondary}">${longest} DAYS</text>
 
   <!-- Bento Row 1, Card 2: Repository Metrics -->
   <rect x="286" y="46" width="274" height="122" fill="${t.panelBg}" stroke="${t.border}"/>
-  <text x="304" y="68" class="mono" font-size="11" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.08em">NODE METRICS</text>
+  <text x="304" y="68" class="mono" font-size="11" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.08em">REPOSITORIES</text>
 
-  <text x="304" y="92" class="mono" font-size="11" fill="${t.textSecondary}">REPOSITORIES</text>
+  <text x="304" y="92" class="mono" font-size="11" fill="${t.textSecondary}">PUBLIC</text>
   <text x="542" y="92" text-anchor="end" class="mono" font-size="12" font-weight="600" fill="${t.textPrimary}">${stats.publicRepos}</text>
 
-  <text x="304" y="113" class="mono" font-size="11" fill="${t.textSecondary}">STARS_EARNED</text>
+  <text x="304" y="113" class="mono" font-size="11" fill="${t.textSecondary}">STARS</text>
   <text x="542" y="113" text-anchor="end" class="mono" font-size="12" font-weight="600" fill="${t.primary}">${stats.stars}</text>
 
   <text x="304" y="134" class="mono" font-size="11" fill="${t.textSecondary}">FOLLOWERS</text>
   <text x="542" y="134" text-anchor="end" class="mono" font-size="12" font-weight="600" fill="${t.textPrimary}">${stats.followers}</text>
 
-  <text x="304" y="155" class="mono" font-size="11" fill="${t.textSecondary}">ACTIVE_DAYS_1Y</text>
+  <text x="304" y="155" class="mono" font-size="11" fill="${t.textSecondary}">ACTIVE_1Y</text>
   <text x="542" y="155" text-anchor="end" class="mono" font-size="12" font-weight="600" fill="${t.secondary}">${activeDays}D</text>
 
   <!-- Bento Row 1, Card 3: Language Matrix -->
   <rect x="574" y="46" width="302" height="122" fill="${t.panelBg}" stroke="${t.border}"/>
-  <text x="592" y="68" class="mono" font-size="11" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.08em">LANGUAGE MATRIX</text>
+  <text x="592" y="68" class="mono" font-size="11" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.08em">LANGUAGES</text>
   <rect x="592" y="82" width="266" height="8" fill="${t.track}"/>
   ${langSegments}
   ${langLegend}
 
   <!-- Bento Row 2: 52-Week Activity Waveform -->
   <rect x="24" y="182" width="852" height="168" fill="${t.panelBg}" stroke="${t.border}"/>
-  <text x="42" y="204" class="mono" font-size="11" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.08em">CONTRIBUTION WAVEFORM (LAST 52 WEEKS)</text>
-  <rect x="748" y="191" width="110" height="18" fill="${t.hudBg}" stroke="${t.primary}" stroke-opacity="0.45"/>
-  <text x="803" y="203" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="${t.primary}">PEAK: ${wave.maxVal}/WK</text>
+  <text x="42" y="204" class="mono" font-size="11" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.08em">ACTIVITY (52W)</text>
 
-  <!-- Horizontal Reference Gridlines -->
-  <line x1="42" y1="240" x2="858" y2="240" stroke="${t.border}" stroke-dasharray="3 4"/>
-  <line x1="42" y1="286" x2="858" y2="286" stroke="${t.border}" stroke-dasharray="3 4"/>
   <line x1="42" y1="332" x2="858" y2="332" stroke="${t.border}"/>
 
   <!-- Area + Waveform Line -->

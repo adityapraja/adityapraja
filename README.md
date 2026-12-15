@@ -7,8 +7,6 @@
   </picture>
 </div>
 
----
-
 <!-- Section 2: Terminal whoami -->
 <div align="center">
   <picture>
@@ -17,8 +15,6 @@
     <img alt="aditya@adityaarch terminal whoami — Full-stack by day, sudo by night" src="assets/about-dark.svg" width="100%" />
   </picture>
 </div>
-
----
 
 <!-- Section 3: Domain Tech Stack -->
 <div align="center">
@@ -29,8 +25,6 @@
   </picture>
 </div>
 
----
-
 <!-- Section 4: GitHub Telemetry -->
 <div align="center">
   <picture>
@@ -39,8 +33,6 @@
     <img alt="adityapraja GitHub telemetry — contributions, streaks, languages, and 52-week waveform" src="assets/github-stats-dark.svg" width="100%" />
   </picture>
 </div>
-
----
 
 <!-- Section 5: LeetCode Telemetry -->
 <div align="center">
@@ -52,8 +44,6 @@
     </picture>
   </a>
 </div>
-
----
 
 <!-- Section 6: Featured Projects -->
 <div align="center">
@@ -67,25 +57,19 @@
             <img alt="StudyForge — Modern study habit tracker" src="assets/project-studyforge-dark.svg" width="100%" />
           </picture>
         </a>
-        <br />
-        <sub>Modern study habit tracker — React, Express, PostgreSQL, Docker · <a href="https://studyforge.adityapraja.in/">Live Demo</a></sub>
       </td>
       <td align="center" width="50%">
         <a href="https://github.com/adityapraja/capacity-connect">
           <picture>
             <source media="(prefers-color-scheme: dark)" srcset="assets/project-capacity-connect-dark.svg" />
             <source media="(prefers-color-scheme: light)" srcset="assets/project-capacity-connect-light.svg" />
-            <img alt="capacity-connect — Digital capacity building & learning portal" src="assets/project-capacity-connect-dark.svg" width="100%" />
+            <img alt="capacity-connect — Digital capacity building &amp; learning portal" src="assets/project-capacity-connect-dark.svg" width="100%" />
           </picture>
         </a>
-        <br />
-        <sub>Digital capacity building & learning portal — MERN, Next.js, Docker</sub>
       </td>
     </tr>
   </table>
 </div>
-
----
 
 <!-- Section 7: Now Spinning Vinyl -->
 <div align="center">
@@ -95,8 +79,6 @@
     <img alt="Now spinning — Devil in a New Dress by Kanye West on vinyl" src="assets/vinyl-dark.svg" width="100%" />
   </picture>
 </div>
-
----
 
 <!-- Section 8: Socials -->
 <div align="center">
@@ -108,13 +90,21 @@
     </picture>
   </a>
   &nbsp;
+  <a href="https://leetcode.com/u/adityapraja/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/social-leetcode-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="assets/social-leetcode-light.svg" />
+      <img alt="LeetCode Profile" src="assets/social-leetcode-dark.svg" />
+    </picture>
+  </a>
+  &nbsp;
   <a href="mailto:adityapraja07@gmail.com">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="assets/social-email-dark.svg" />
       <source media="(prefers-color-scheme: light)" srcset="assets/social-email-light.svg" />
-      <img alt="Email — adityapraja07@gmail.com" src="assets/social-email-dark.svg" />
+      <img alt="Email" src="assets/social-email-dark.svg" />
     </picture>
   </a>
   <br /><br />
-  <sub><code>SYS.INTERFACE // ADITYAARCH</code> · <code>adityapraja</code></sub>
+  <sub><code>adityapraja</code></sub>
 </div>

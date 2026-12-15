@@ -1,13 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 228 44" width="228" height="44" role="img" aria-label="LinkedIn Profile">
-  <defs>
-    <style>
-      .sans { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
-      .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }</style>
-  </defs>
-  <rect x="0.5" y="0.5" width="227" height="43" fill="#FAFAFB" stroke="#E4E4E7"/>
-  <rect x="8" y="8" width="28" height="28" fill="#FFF3EC" stroke="#EA580C" stroke-opacity="0.55"/>
-  <path d="M16.5 18.5h2.2v7h-2.2v-7zm1.1-3.3h2.2v2.2h-2.2v-2.2zm3.3 3.3H23v1c.5-.7 1.3-1.2 2.4-1.2 1.8 0 2.6 1.1 2.6 3v4.2h-2.2v-3.7c0-.9-.3-1.5-1.2-1.5-.8 0-1.4.6-1.4 1.5v3.7h-2.3v-7z" fill="#EA580C"/>
-  <text x="46" y="20" class="mono" font-size="11" font-weight="600" fill="#18181B" letter-spacing="0.06em">LINKEDIN // CONNECT</text>
-  <text x="46" y="33" class="mono" font-size="9.5" fill="#52525B" letter-spacing="0.04em">ADITYA PRAJAPATI</text>
-  <rect x="207" y="19" width="6" height="6" fill="#EA580C"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 42" width="42" height="42" role="img" aria-label="LinkedIn Profile">
+  <rect x="0.5" y="0.5" width="41" height="41" fill="#FAFAFB" stroke="#E4E4E7"/>
+  <rect x="7" y="7" width="28" height="28" fill="#F7F7F9" stroke="#E4E4E7"/>
+  <path d="M15.5 17.5h2.2v7h-2.2v-7zm1.1-3.3h2.2v2.2h-2.2v-2.2zm3.3 3.3H22v1c.5-.7 1.3-1.2 2.4-1.2 1.8 0 2.6 1.1 2.6 3v4.2h-2.2v-3.7c0-.9-.3-1.5-1.2-1.5-.8 0-1.4.6-1.4 1.5v3.7h-2.3v-7z" fill="#EA580C"/>
 </svg>

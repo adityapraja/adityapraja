@@ -792,11 +792,11 @@ function buildScoreHudXml(brickHits, totalBricks, t) {
   const fmtState = (k) => {
     const score = String(k * 10).padStart(4, "0");
     const left = String(totalBricks - k).padStart(2, "0");
-    return `SCORE: ${score}  •  BRICKS: ${left}/${totalBricks}  •  LIVE`;
+    return `SCORE ${score}  •  ${left}/${totalBricks}`;
   };
 
   if (states.length === 0) {
-    return `<text x="852" y="15" text-anchor="end" class="mono" font-size="11" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.06em">${fmtState(0)}</text>`;
+    return `<text x="852" y="10" text-anchor="end" class="mono" font-size="10.5" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.06em">${fmtState(0)}</text>`;
   }
 
   const lines = [];
@@ -809,7 +809,7 @@ function buildScoreHudXml(brickHits, totalBricks, t) {
     [1, "1"],
   ]);
   lines.push(
-    `<text x="852" y="15" text-anchor="end" class="mono" font-size="11" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.06em">` +
+    `<text x="852" y="10" text-anchor="end" class="mono" font-size="10.5" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.06em">` +
       `${fmtState(0)}` +
       `<animate attributeName="opacity" calcMode="discrete" dur="${dur}" repeatCount="indefinite" keyTimes="${s0.keyTimes}" values="${s0.values}"/>` +
       `</text>`
@@ -826,7 +826,7 @@ function buildScoreHudXml(brickHits, totalBricks, t) {
       [1, "0"],
     ]);
     lines.push(
-      `<text x="852" y="15" text-anchor="end" class="mono" font-size="11" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.06em" opacity="0">` +
+      `<text x="852" y="10" text-anchor="end" class="mono" font-size="10.5" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.06em" opacity="0">` +
         `${fmtState(states[i].count)}` +
         `<animate attributeName="opacity" calcMode="discrete" dur="${dur}" repeatCount="indefinite" keyTimes="${sk.keyTimes}" values="${sk.values}"/>` +
         `</text>`
@@ -1407,7 +1407,7 @@ function renderSvg(mode, matrix, sim, track) {
   const dur = `${T_TOTAL}s`;
   const blastT = sim.catBlast ? sim.catBlast.t : T_PLAY;
 
-  // Playfield frame / ambient grid dissolves into particles after blast, then rebuilds
+  // Playfield frame dissolves into particles after blast, then rebuilds
   const frameOp = sanitizeKeyframes([
     [0, "1"],
     [(blastT + 0.04) / T_TOTAL, "1"],
@@ -1417,13 +1417,6 @@ function renderSvg(mode, matrix, sim, track) {
     [T_REBUILD_END / T_TOTAL, "1"],
     [1, "1"],
   ]);
-
-  const bgDots = [];
-  for (let gx = FIELD.x + 22; gx < FIELD.x + FIELD.w - 10; gx += 28) {
-    for (let gy = FIELD.y + 18; gy < FIELD.y + FIELD.h - 10; gy += 28) {
-      bgDots.push(`<rect x="${gx}" y="${gy}" width="2" height="2" fill="${t.gridDot}" opacity="${t.gridOpacity}"/>`);
-    }
-  }
 
   // Group unlit LED cells by character so each letter panel drifts & disintegrates on blast
   const unlitByChar = Array.from({ length: matrix.charCount }, () => []);
@@ -1514,13 +1507,12 @@ function renderSvg(mode, matrix, sim, track) {
   <!-- Outer System Interface Card -->
   <rect x="0.5" y="0.5" width="${CANVAS_W - 1}" height="${CANVAS_H - 1}" fill="${t.bg}" stroke="${t.border}"/>
 
-  <!-- Top Operational HUD Bar -->
-  <g transform="translate(24, 12)">
-    <rect x="0" y="0" width="258" height="22" fill="${t.hudBg}" stroke="${t.primary}" stroke-opacity="0.55"/>
-    <rect x="10" y="8" width="6" height="6" fill="${t.primary}">
+  <!-- Top Minimal Header -->
+  <g transform="translate(24, 15)">
+    <rect x="0" y="3" width="6" height="6" fill="${t.primary}">
       <animate attributeName="opacity" values="1;0.35;1" dur="2.4s" repeatCount="indefinite"/>
     </rect>
-    <text x="23" y="15" class="mono" font-size="11" font-weight="600" fill="${t.textPrimary}" letter-spacing="0.06em">[ ADITYAARCH ] // SYS.INTERFACE</text>
+    <text x="14" y="10" class="mono" font-size="11" font-weight="600" fill="${t.textPrimary}" letter-spacing="0.06em">[ ADITYAARCH ]</text>
 
     ${hudScoreXml}
   </g>
@@ -1535,7 +1527,6 @@ function renderSvg(mode, matrix, sim, track) {
     <path d="M ${FIELD.x + FIELD.w - 12} ${FIELD.y} H ${FIELD.x + FIELD.w} V ${FIELD.y + 12}" fill="none" stroke="${t.secondary}" stroke-width="1.5"/>
     <path d="M ${FIELD.x} ${FIELD.y + FIELD.h - 12} V ${FIELD.y + FIELD.h} H ${FIELD.x + 12}" fill="none" stroke="${t.secondary}" stroke-width="1.5"/>
     <path d="M ${FIELD.x + FIELD.w - 12} ${FIELD.y + FIELD.h} H ${FIELD.x + FIELD.w} V ${FIELD.y + FIELD.h - 12}" fill="none" stroke="${t.primary}" stroke-width="1.5"/>
-    <g>${bgDots.join("")}</g>
   </g>
 
   <!-- Unlit LED Grid (disintegrates by letter on blast) -->

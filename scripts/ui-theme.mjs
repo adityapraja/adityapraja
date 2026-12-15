@@ -1,5 +1,5 @@
 /**
- * Shared System Interface design tokens (Modern Orange palette) and sharp-cornered SVG helpers.
+ * Shared System Interface design tokens (Modern Orange palette) and clean sharp-cornered SVG helpers.
  */
 
 export const SYS_THEMES = {
@@ -51,19 +51,17 @@ export function sharedFontCss() {
       .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }`;
 }
 
-export function renderHudHeader(t, width, tagText, rightText, boxWidth = 246) {
+export function renderHudHeader(t, width, tagText, rightText) {
   return `
-  <g transform="translate(24, 12)">
-    <rect x="0" y="0" width="${boxWidth}" height="22" fill="${t.hudBg}" stroke="${t.primary}" stroke-opacity="0.55"/>
-    <rect x="10" y="8" width="6" height="6" fill="${t.primary}"/>
-    <text x="23" y="15" class="mono" font-size="11" font-weight="600" fill="${t.textPrimary}" letter-spacing="0.06em">${escapeXml(tagText)}</text>
-    <text x="${width - 48}" y="15" text-anchor="end" class="mono" font-size="11" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.05em">${escapeXml(rightText)}</text>
+  <g transform="translate(24, 15)">
+    <rect x="0" y="3" width="6" height="6" fill="${t.primary}"/>
+    <text x="14" y="10" class="mono" font-size="11" font-weight="600" fill="${t.textPrimary}" letter-spacing="0.06em">${escapeXml(tagText)}</text>
+    <text x="${width - 48}" y="10" text-anchor="end" class="mono" font-size="10.5" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.05em">${escapeXml(rightText)}</text>
   </g>`;
 }
 
-export function renderCornerBrackets(t, x, y, w, h, len = 10) {
-  return `
-  <path d="M ${x} ${y + len} V ${y} H ${x + len}" fill="none" stroke="${t.primary}" stroke-width="1.5"/>
+export function renderCornerBrackets(t, x, y, w, h, len = 9) {
+  return `<path d="M ${x} ${y + len} V ${y} H ${x + len}" fill="none" stroke="${t.primary}" stroke-width="1.5"/>
   <path d="M ${x + w - len} ${y} H ${x + w} V ${y + len}" fill="none" stroke="${t.secondary}" stroke-width="1.5"/>
   <path d="M ${x} ${y + h - len} V ${y + h} H ${x + len}" fill="none" stroke="${t.secondary}" stroke-width="1.5"/>
   <path d="M ${x + w - len} ${y + h} H ${x + w} V ${y + h - len}" fill="none" stroke="${t.primary}" stroke-width="1.5"/>`;

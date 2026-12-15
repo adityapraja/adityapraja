@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 256" width="100%" role="img" aria-labelledby="about-title about-desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 248" width="100%" role="img" aria-labelledby="about-title about-desc">
   <title id="about-title">adityapraja — Terminal whoami</title>
-  <desc id="about-desc">Animated boot sequence terminal showing whoami and sys.profile for Aditya Prajapati on Arch Linux.</desc>
+  <desc id="about-desc">Animated terminal showing the whoami output and sys.profile details for Aditya Prajapati.</desc>
   <defs>
     <style>
       .sans { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
@@ -8,93 +8,83 @@
   </defs>
 
   <!-- Outer Sharp Frame -->
-  <rect x="0.5" y="0.5" width="899" height="255" fill="#0A0A0C" stroke="#27272A"/>
+  <rect x="0.5" y="0.5" width="899" height="247" fill="#0A0A0C" stroke="#27272A"/>
+  <path d="M 0.5 9.5 V 0.5 H 9.5" fill="none" stroke="#FF6B2C" stroke-width="1.5"/>
+  <path d="M 890.5 0.5 H 899.5 V 9.5" fill="none" stroke="#F59E0B" stroke-width="1.5"/>
+  <path d="M 0.5 238.5 V 247.5 H 9.5" fill="none" stroke="#F59E0B" stroke-width="1.5"/>
+  <path d="M 890.5 247.5 H 899.5 V 238.5" fill="none" stroke="#FF6B2C" stroke-width="1.5"/>
 
-  <!-- Sharp Terminal Titlebar -->
+  <!-- Minimal Terminal Titlebar -->
   <rect x="0.5" y="0.5" width="899" height="32" fill="#111115" stroke="#27272A"/>
   <rect x="16" y="12" width="8" height="8" fill="#FF6B2C"/>
   <rect x="30" y="12" width="8" height="8" fill="#F59E0B"/>
   <rect x="44" y="12" width="8" height="8" fill="#27272A"/>
   <text x="66" y="20" class="mono" font-size="11" font-weight="600" fill="#FFFFFF" letter-spacing="0.06em">aditya@adityaarch:~ — zsh</text>
 
-  <!-- Subtle STATUS: ONLINE Pulse -->
-  <g transform="translate(658, 9)">
-    <rect x="0" y="0" width="118" height="15" fill="#1A110B" stroke="#FF6B2C" stroke-opacity="0.45"/>
-    <rect x="6" y="4.5" width="6" height="6" fill="#FF6B2C">
-      <animate attributeName="opacity" values="1;0.3;1" dur="2.2s" repeatCount="indefinite"/>
-    </rect>
-    <text x="17" y="11" class="mono" font-size="9.5" font-weight="600" fill="#FF6B2C" letter-spacing="0.05em">STATUS: ONLINE</text>
-  </g>
-  <text x="876" y="20" text-anchor="end" class="mono" font-size="11" font-weight="600" fill="#A1A1AA" letter-spacing="0.05em">TTY: PTS/0</text>
-
-  <!-- Terminal Body Box -->
-  <rect x="16" y="44" width="868" height="196" fill="#0D0D11" stroke="#27272A"/>
-  
-  <path d="M 16 54 V 44 H 26" fill="none" stroke="#FF6B2C" stroke-width="1.5"/>
-  <path d="M 874 44 H 884 V 54" fill="none" stroke="#F59E0B" stroke-width="1.5"/>
-  <path d="M 16 230 V 240 H 26" fill="none" stroke="#F59E0B" stroke-width="1.5"/>
-  <path d="M 874 240 H 884 V 230" fill="none" stroke="#FF6B2C" stroke-width="1.5"/>
+  <rect x="810" y="13" width="6" height="6" fill="#FF6B2C">
+    <animate attributeName="opacity" values="1;0.3;1" dur="2.2s" repeatCount="indefinite"/>
+  </rect>
+  <text x="876" y="20" text-anchor="end" class="mono" font-size="10.5" font-weight="600" fill="#FF6B2C" letter-spacing="0.06em">ONLINE</text>
 
   <!-- Line 1: whoami command -->
   <g opacity="0">
     <animate attributeName="opacity" from="0" to="1" begin="0.15s" dur="0.16s" fill="freeze"/>
-    <text x="34" y="70" class="mono" font-size="12.5" font-weight="600" fill="#FF6B2C">aditya@adityaarch:~$</text>
-    <text x="200" y="70" class="mono" font-size="12.5" font-weight="600" fill="#FFFFFF">whoami</text>
+    <text x="28" y="64" class="mono" font-size="12.5" font-weight="600" fill="#FF6B2C">aditya@adityaarch:~$</text>
+    <text x="194" y="64" class="mono" font-size="12.5" font-weight="600" fill="#FFFFFF">whoami</text>
   </g>
 
   <!-- Line 2: whoami output -->
   <g opacity="0">
     <animate attributeName="opacity" from="0" to="1" begin="0.40s" dur="0.16s" fill="freeze"/>
-    <text x="34" y="92" class="mono" font-size="13" font-weight="600" fill="#FFFFFF">aditya prajapati</text>
-    <text x="172" y="92" class="mono" font-size="12.5" fill="#F59E0B">//</text>
-    <text x="194" y="92" class="sans" font-size="13" fill="#A1A1AA">Full-stack by day, sudo by night. 🐧</text>
+    <text x="28" y="86" class="mono" font-size="13" font-weight="600" fill="#FFFFFF">aditya prajapati</text>
+    <text x="166" y="86" class="mono" font-size="12.5" fill="#F59E0B">//</text>
+    <text x="188" y="86" class="sans" font-size="13" fill="#A1A1AA">Full-stack by day, sudo by night. 🐧</text>
   </g>
 
   <!-- Line 3: sys.profile command -->
   <g opacity="0">
     <animate attributeName="opacity" from="0" to="1" begin="0.65s" dur="0.16s" fill="freeze"/>
-    <text x="34" y="120" class="mono" font-size="12.5" font-weight="600" fill="#FF6B2C">aditya@adityaarch:~$</text>
-    <text x="200" y="120" class="mono" font-size="12.5" font-weight="600" fill="#FFFFFF">cat sys.profile</text>
+    <text x="28" y="114" class="mono" font-size="12.5" font-weight="600" fill="#FF6B2C">aditya@adityaarch:~$</text>
+    <text x="194" y="114" class="mono" font-size="12.5" font-weight="600" fill="#FFFFFF">cat sys.profile</text>
   </g>
 
-  <!-- Line 4: OS -->
+  <!-- Line 4: FOCUS -->
   <g opacity="0">
     <animate attributeName="opacity" from="0" to="1" begin="0.90s" dur="0.16s" fill="freeze"/>
-    <text x="34" y="143" class="mono" font-size="12" font-weight="600" fill="#F59E0B">OS</text>
-    <text x="128" y="143" class="mono" font-size="12" fill="#A1A1AA">::</text>
-    <text x="150" y="143" class="mono" font-size="12" fill="#FFFFFF">Arch Linux</text>
-    <text x="236" y="143" class="mono" font-size="11.5" fill="#A1A1AA"># i use arch btw</text>
+    <text x="28" y="138" class="mono" font-size="12" font-weight="600" fill="#FF6B2C">FOCUS</text>
+    <text x="122" y="138" class="mono" font-size="12" fill="#A1A1AA">::</text>
+    <text x="144" y="138" class="mono" font-size="12" fill="#FFFFFF">Full-stack web apps &amp; DevOps</text>
   </g>
 
-  <!-- Line 5: FOCUS -->
+  <!-- Line 5: BUILD -->
   <g opacity="0">
     <animate attributeName="opacity" from="0" to="1" begin="1.08s" dur="0.16s" fill="freeze"/>
-    <text x="34" y="163" class="mono" font-size="12" font-weight="600" fill="#FF6B2C">FOCUS</text>
-    <text x="128" y="163" class="mono" font-size="12" fill="#A1A1AA">::</text>
-    <text x="150" y="163" class="mono" font-size="12" fill="#FFFFFF">Full-stack web apps &amp; DevOps</text>
+    <text x="28" y="159" class="mono" font-size="12" font-weight="600" fill="#F59E0B">BUILD</text>
+    <text x="122" y="159" class="mono" font-size="12" fill="#A1A1AA">::</text>
+    <text x="144" y="159" class="mono" font-size="12" fill="#FFFFFF">End-to-end web apps, APIs &amp; deployment workflows</text>
   </g>
 
   <!-- Line 6: LEARNING -->
   <g opacity="0">
     <animate attributeName="opacity" from="0" to="1" begin="1.26s" dur="0.16s" fill="freeze"/>
-    <text x="34" y="183" class="mono" font-size="12" font-weight="600" fill="#F59E0B">LEARNING</text>
-    <text x="128" y="183" class="mono" font-size="12" fill="#A1A1AA">::</text>
-    <text x="150" y="183" class="mono" font-size="12" fill="#FFFFFF">Next.js</text>
+    <text x="28" y="180" class="mono" font-size="12" font-weight="600" fill="#FF6B2C">LEARNING</text>
+    <text x="122" y="180" class="mono" font-size="12" fill="#A1A1AA">::</text>
+    <text x="144" y="180" class="mono" font-size="12" fill="#FFFFFF">Next.js</text>
   </g>
 
   <!-- Line 7: STACK -->
   <g opacity="0">
     <animate attributeName="opacity" from="0" to="1" begin="1.44s" dur="0.16s" fill="freeze"/>
-    <text x="34" y="203" class="mono" font-size="12" font-weight="600" fill="#FF6B2C">STACK</text>
-    <text x="128" y="203" class="mono" font-size="12" fill="#A1A1AA">::</text>
-    <text x="150" y="203" class="mono" font-size="12" fill="#FFFFFF">MERN, Next.js, JavaScript, TypeScript, Python, React, Node.js</text>
+    <text x="28" y="201" class="mono" font-size="12" font-weight="600" fill="#F59E0B">STACK</text>
+    <text x="122" y="201" class="mono" font-size="12" fill="#A1A1AA">::</text>
+    <text x="144" y="201" class="mono" font-size="12" fill="#FFFFFF">MERN, Next.js, JavaScript, TypeScript, Python, React, Node.js</text>
   </g>
 
   <!-- Line 8: Bottom Active Prompt + Blinking Sharp Cursor -->
   <g opacity="0">
     <animate attributeName="opacity" from="0" to="1" begin="1.65s" dur="0.16s" fill="freeze"/>
-    <text x="34" y="226" class="mono" font-size="12.5" font-weight="600" fill="#FF6B2C">aditya@adityaarch:~$</text>
-    <rect x="200" y="215" width="8" height="13" fill="#FF6B2C">
+    <text x="28" y="226" class="mono" font-size="12.5" font-weight="600" fill="#FF6B2C">aditya@adityaarch:~$</text>
+    <rect x="194" y="215" width="8" height="13" fill="#FF6B2C">
       <animate attributeName="opacity" values="1;1;0;0;1" dur="1.1s" repeatCount="indefinite"/>
     </rect>
   </g>

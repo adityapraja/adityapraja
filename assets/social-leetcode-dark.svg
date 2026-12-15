@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 42 42" width="42" height="42" role="img" aria-label="LeetCode Profile">
+  <rect x="0.5" y="0.5" width="41" height="41" fill="#0A0A0C" stroke="#27272A"/>
+  <rect x="7" y="7" width="28" height="28" fill="#0D0D11" stroke="#27272A"/>
+  <path d="M18 15l-6 6 6 6M24 15l6 6-6 6" fill="none" stroke="#FF6B2C" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/>
+</svg>

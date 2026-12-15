@@ -11,7 +11,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { SYS_THEMES as THEMES, escapeXml, sharedFontCss, renderHudHeader, renderCornerBrackets } from "./ui-theme.mjs";
+import { SYS_THEMES as THEMES, escapeXml, sharedFontCss, renderHudHeader } from "./ui-theme.mjs";
 
 const LEETCODE_USERNAME = process.env.LEETCODE_USERNAME || "adityapraja";
 const GRAPHQL_URL = "https://leetcode.com/graphql";
@@ -200,7 +200,7 @@ function renderRecentHeatmap(last365, t) {
 function renderSvg(mode, data) {
   const t = THEMES[mode];
   const W = 900;
-  const H = 202;
+  const H = 194;
 
   const totalNum = data.placeholder ? 0 : Math.max(1, Number(data.total));
   const easyW = data.placeholder ? 0 : Math.max(4, Math.round((Number(data.easy) / totalNum) * 112));
@@ -208,8 +208,8 @@ function renderSvg(mode, data) {
   const hardW = data.placeholder ? 0 : Math.max(4, Math.round((Number(data.hard) / totalNum) * 116));
 
   const statusText = data.placeholder
-    ? "STATUS: PLACEHOLDER // SET LEETCODE_USERNAME"
-    : `SYNC: ${data.updatedAt}  •  ACTIVE: ${data.activeDaysYear}D/1Y`;
+    ? "PLACEHOLDER"
+    : `ACTIVE: ${data.activeDaysYear}D/1Y`;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-labelledby="lc-title lc-desc">
   <title id="lc-title">LeetCode Telemetry — ${escapeXml(data.username)}</title>
@@ -221,50 +221,46 @@ function renderSvg(mode, data) {
   <!-- Outer System Interface Container -->
   <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" fill="${t.bg}" stroke="${t.border}"/>
 
-  ${renderHudHeader(t, W, `[ LEETCODE ] // ${data.username}`, statusText, 246)}
+  ${renderHudHeader(t, W, `[ LEETCODE ] // ${data.username}`, statusText)}
 
   <!-- Left Half: Stats & Difficulty Details -->
-  <rect x="24" y="46" width="419" height="140" fill="${t.panelBg}" stroke="${t.border}"/>
-  ${renderCornerBrackets(t, 24, 46, 419, 140, 9)}
+  <rect x="24" y="46" width="419" height="132" fill="${t.panelBg}" stroke="${t.border}"/>
 
-  <text x="42" y="66" class="mono" font-size="10.5" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.06em">TOTAL SOLVED</text>
+  <text x="42" y="68" class="mono" font-size="10.5" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.06em">SOLVED</text>
   <text x="42" y="102" class="sans" font-size="34" font-weight="600" fill="${t.textPrimary}">${escapeXml(data.total)}</text>
 
   <line x1="160" y1="58" x2="160" y2="108" stroke="${t.border}"/>
 
-  <text x="176" y="66" class="mono" font-size="10.5" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.06em">CUR_STREAK</text>
+  <text x="176" y="68" class="mono" font-size="10.5" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.06em">CURRENT</text>
   <text x="176" y="100" class="sans" font-size="26" font-weight="600" fill="${t.primary}">${escapeXml(data.currentStreak)}${data.placeholder ? "" : "d"}</text>
 
   <line x1="302" y1="58" x2="302" y2="108" stroke="${t.border}"/>
 
-  <text x="318" y="66" class="mono" font-size="10.5" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.06em">MAX_STREAK</text>
+  <text x="318" y="68" class="mono" font-size="10.5" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.06em">LONGEST</text>
   <text x="318" y="100" class="sans" font-size="26" font-weight="600" fill="${t.secondary}">${escapeXml(data.longestStreak)}${data.placeholder ? "" : "d"}</text>
 
   <line x1="42" y1="118" x2="425" y2="118" stroke="${t.border}"/>
 
   <!-- Difficulty Split (3 compact columns) -->
-  <text x="42" y="140" class="mono" font-size="10.5" font-weight="600" fill="${t.primary}">EASY</text>
-  <text x="154" y="140" text-anchor="end" class="mono" font-size="11.5" font-weight="600" fill="${t.textPrimary}">${escapeXml(data.easy)}</text>
-  <rect x="42" y="150" width="112" height="7" fill="${t.track}"/>
-  <rect x="42" y="150" width="${easyW}" height="7" fill="${t.primary}"/>
+  <text x="42" y="142" class="mono" font-size="10.5" font-weight="600" fill="${t.primary}">EASY</text>
+  <text x="154" y="142" text-anchor="end" class="mono" font-size="11.5" font-weight="600" fill="${t.textPrimary}">${escapeXml(data.easy)}</text>
+  <rect x="42" y="152" width="112" height="7" fill="${t.track}"/>
+  <rect x="42" y="152" width="${easyW}" height="7" fill="${t.primary}"/>
 
-  <text x="176" y="140" class="mono" font-size="10.5" font-weight="600" fill="${t.secondary}">MED</text>
-  <text x="288" y="140" text-anchor="end" class="mono" font-size="11.5" font-weight="600" fill="${t.textPrimary}">${escapeXml(data.medium)}</text>
-  <rect x="176" y="150" width="112" height="7" fill="${t.track}"/>
-  <rect x="176" y="150" width="${medW}" height="7" fill="${t.secondary}"/>
+  <text x="176" y="142" class="mono" font-size="10.5" font-weight="600" fill="${t.secondary}">MED</text>
+  <text x="288" y="142" text-anchor="end" class="mono" font-size="11.5" font-weight="600" fill="${t.textPrimary}">${escapeXml(data.medium)}</text>
+  <rect x="176" y="152" width="112" height="7" fill="${t.track}"/>
+  <rect x="176" y="152" width="${medW}" height="7" fill="${t.secondary}"/>
 
-  <text x="310" y="140" class="mono" font-size="10.5" font-weight="600" fill="${t.hard}">HARD</text>
-  <text x="426" y="140" text-anchor="end" class="mono" font-size="11.5" font-weight="600" fill="${t.textPrimary}">${escapeXml(data.hard)}</text>
-  <rect x="310" y="150" width="116" height="7" fill="${t.track}"/>
-  <rect x="310" y="150" width="${hardW}" height="7" fill="${t.hard}"/>
-
-  <text x="42" y="175" class="mono" font-size="9.5" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.05em">DIFFICULTY_SPLIT  •  AC_VERIFIED</text>
+  <text x="310" y="142" class="mono" font-size="10.5" font-weight="600" fill="${t.hard}">HARD</text>
+  <text x="426" y="142" text-anchor="end" class="mono" font-size="11.5" font-weight="600" fill="${t.textPrimary}">${escapeXml(data.hard)}</text>
+  <rect x="310" y="152" width="116" height="7" fill="${t.track}"/>
+  <rect x="310" y="152" width="${hardW}" height="7" fill="${t.hard}"/>
 
   <!-- Right Half: Recent 26-Week Heatmap -->
-  <rect x="457" y="46" width="419" height="140" fill="${t.panelBg}" stroke="${t.border}"/>
-  ${renderCornerBrackets(t, 457, 46, 419, 140, 9)}
+  <rect x="457" y="46" width="419" height="132" fill="${t.panelBg}" stroke="${t.border}"/>
 
-  <text x="475" y="66" class="mono" font-size="10.5" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.06em">MATRIX (RECENT 26W)</text>
+  <text x="475" y="66" class="mono" font-size="10.5" font-weight="600" fill="${t.textSecondary}" letter-spacing="0.06em">RECENT 26W</text>
 
   <g transform="translate(765, 57)">
     <text x="-6" y="8" text-anchor="end" class="mono" font-size="9.5" fill="${t.textSecondary}">LESS</text>
@@ -276,7 +272,7 @@ function renderSvg(mode, data) {
     <text x="58" y="8" class="mono" font-size="9.5" fill="${t.textSecondary}">MORE</text>
   </g>
 
-  <g>
+  <g transform="translate(0, -3)">
     ${renderRecentHeatmap(data.last365, t)}
   </g>
 </svg>
