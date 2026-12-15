@@ -1,20 +1,19 @@
 #!/usr/bin/env node
 /**
  * Generates clean sharp-cornered System Interface "Now Spinning" Vinyl SVGs (dark & light)
- * featuring Kanye West — Devil in a New Dress with circular MBDTF art inside the spinning vinyl.
+ * featuring Frank Ocean — Pyramids with the original Channel Orange cover inside the vinyl and beside the track info.
  */
 
 import fs from "node:fs";
 import path from "node:path";
 import { SYS_THEMES, escapeXml, sharedFontCss, renderHudHeader } from "./ui-theme.mjs";
 
-const TRACK_TITLE = "Devil in a New Dress";
-const ARTIST_LINE = "KANYE WEST  •  MY BEAUTIFUL DARK TWISTED FANTASY";
-const COVER_PATH = path.resolve(process.cwd(), "scripts", "mbdtf-cover.jpg");
+const TRACK_TITLE = "Pyramids";
+const ARTIST_LINE = "FRANK OCEAN  •  CHANNEL ORANGE";
+const COVER_PATH = path.resolve(process.cwd(), "scripts", "channel-orange-cover.jpg");
 
-function buildEqualizerXml(t) {
+function buildEqualizerXml(t, xStart = 296) {
   const baselineY = 148;
-  const xStart = 296;
   const barW = 8;
   const gap = 6;
   const bars = [
@@ -62,8 +61,8 @@ function renderSvg(mode, coverDataUri) {
   const goldTrim = "#D4AF37";
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-labelledby="vinyl-title vinyl-desc">
-  <title id="vinyl-title">Now Spinning — Devil in a New Dress (Kanye West)</title>
-  <desc id="vinyl-desc">Minimal System Interface turntable deck spinning a vinyl record with circular My Beautiful Dark Twisted Fantasy album art and live equalizer bars.</desc>
+  <title id="vinyl-title">Now Spinning — Pyramids (Frank Ocean)</title>
+  <desc id="vinyl-desc">Minimal System Interface turntable deck spinning a vinyl record with the original Channel Orange cover, a side album cover, and live equalizer bars.</desc>
   <defs>
     <style>${sharedFontCss()}</style>
     <clipPath id="vinyl-center-clip-${mode}">
@@ -77,10 +76,10 @@ function renderSvg(mode, coverDataUri) {
   ${renderHudHeader(t, W, "[ NOW PLAYING ]", "33⅓ RPM  •  VINYL")}
 
   <!-- Left Panel: Turntable Deck & Spinning Vinyl -->
-  <rect x="24" y="46" width="232" height="142" fill="${t.panelBg}" stroke="${t.border}"/>
+  <rect x="24" y="46" width="142" height="142" fill="${t.panelBg}" stroke="${t.border}"/>
 
-  <!-- Spinning Vinyl Record (centered at 104, 117) -->
-  <g transform="translate(104, 117)">
+  <!-- Spinning Vinyl Record (centered at 95, 117) -->
+  <g transform="translate(95, 117)">
     <g>
       <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="4.2s" repeatCount="indefinite"/>
       <circle cx="0" cy="0" r="57" fill="${vinylBody}" stroke="${vinylStroke}" stroke-width="1.2"/>
@@ -92,8 +91,8 @@ function renderSvg(mode, coverDataUri) {
       <path d="M -40 -40 L -32 -32 M 40 40 L 32 32" stroke="${vinylSheen}" stroke-width="2" opacity="0.6"/>
       <path d="M 44 -30 L 36 -25 M -44 30 L -36 25" stroke="${t.primary}" stroke-width="1.5" opacity="0.5"/>
 
-      <!-- Circular MBDTF Album Cover Inside Vinyl Center -->
-      <circle cx="0" cy="0" r="26.5" fill="#A61C28" stroke="${goldTrim}" stroke-width="1.5"/>
+      <!-- Original Channel Orange cover label -->
+      <circle cx="0" cy="0" r="26.5" fill="#F97316" stroke="${goldTrim}" stroke-width="1.5"/>
       <image href="${coverDataUri}" x="-26" y="-26" width="52" height="52" clip-path="url(#vinyl-center-clip-${mode})" preserveAspectRatio="xMidYMid slice"/>
 
       <!-- Circular Center Spindle -->
@@ -103,11 +102,11 @@ function renderSvg(mode, coverDataUri) {
   </g>
 
   <!-- Sharp Geometric Tonearm -->
-  <g transform="translate(198, 63)">
+  <g transform="translate(152, 63)">
     <rect x="-10" y="-8" width="20" height="20" fill="${t.insetBg}" stroke="${t.border}"/>
     <rect x="-4" y="-2" width="8" height="8" fill="${t.secondary}"/>
     <g>
-      <animateTransform attributeName="transform" type="rotate" values="34;35.5;34;32.8;34" dur="3.6s" repeatCount="indefinite"/>
+      <animateTransform attributeName="transform" type="rotate" values="20;21.5;20;18.8;20" dur="3.6s" repeatCount="indefinite"/>
       <rect x="-3" y="-16" width="6" height="10" fill="${t.textSecondary}"/>
       <rect x="-2" y="0" width="4" height="74" fill="${t.textPrimary}"/>
       <rect x="-5" y="70" width="10" height="15" fill="${t.hudBg}" stroke="${t.primary}" stroke-width="1.2"/>
@@ -115,24 +114,29 @@ function renderSvg(mode, coverDataUri) {
     </g>
   </g>
 
-  <!-- Right Panel: Clean Track Info, Equalizer & Scrubber -->
-  <rect x="270" y="46" width="606" height="142" fill="${t.panelBg}" stroke="${t.border}"/>
+  <!-- Middle Panel: Album Cover -->
+  <rect x="180" y="46" width="142" height="142" fill="${t.panelBg}" stroke="${t.border}"/>
+  <rect x="194" y="60" width="114" height="114" fill="${t.hudBg}" stroke="${t.border}"/>
+  <image href="${coverDataUri}" x="197" y="63" width="108" height="108" preserveAspectRatio="xMidYMid slice"/>
 
-  <text x="296" y="82" class="sans" font-size="24" font-weight="600" fill="${t.textPrimary}">${escapeXml(TRACK_TITLE)}</text>
-  <text x="296" y="102" class="mono" font-size="11" font-weight="600" fill="${t.secondary}" letter-spacing="0.05em">${escapeXml(ARTIST_LINE)}</text>
+  <!-- Right Panel: Music Player Visual -->
+  <rect x="336" y="46" width="540" height="142" fill="${t.panelBg}" stroke="${t.border}"/>
+
+  <text x="362" y="82" class="sans" font-size="24" font-weight="600" fill="${t.textPrimary}">${escapeXml(TRACK_TITLE)}</text>
+  <text x="362" y="102" class="mono" font-size="11" font-weight="600" fill="${t.secondary}" letter-spacing="0.05em">${escapeXml(ARTIST_LINE)}</text>
 
   <!-- Live Equalizer -->
-  ${buildEqualizerXml(t)}
+  ${buildEqualizerXml(t, 362)}
 
   <!-- Track Progress Scrubber -->
-  <rect x="296" y="162" width="554" height="5" fill="${t.track}"/>
-  <rect x="296" y="162" width="180" height="5" fill="${t.primary}">
-    <animate attributeName="width" values="24;554;24" keyTimes="0;0.96;1" dur="18s" repeatCount="indefinite"/>
+  <rect x="362" y="162" width="488" height="5" fill="${t.track}"/>
+  <rect x="362" y="162" width="158" height="5" fill="${t.primary}">
+    <animate attributeName="width" values="24;488;24" keyTimes="0;0.96;1" dur="18s" repeatCount="indefinite"/>
   </rect>
-  <rect x="474" y="159.5" width="4" height="10" fill="${t.textPrimary}">
-    <animate attributeName="x" values="318;846;318" keyTimes="0;0.96;1" dur="18s" repeatCount="indefinite"/>
+  <rect x="708" y="159.5" width="4" height="10" fill="${t.textPrimary}">
+    <animate attributeName="x" values="384;846;384" keyTimes="0;0.96;1" dur="18s" repeatCount="indefinite"/>
   </rect>
-  <text x="850" y="150" text-anchor="end" class="mono" font-size="10" font-weight="600" fill="${t.textSecondary}">TRACK_08  •  05:52</text>
+  <text x="850" y="150" text-anchor="end" class="mono" font-size="10" font-weight="600" fill="${t.textSecondary}">TRACK_07  •  09:54</text>
 </svg>
 `;
 }

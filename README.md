@@ -76,7 +76,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/vinyl-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="assets/vinyl-light.svg" />
-    <img alt="Now spinning — Devil in a New Dress by Kanye West on vinyl" src="assets/vinyl-dark.svg" width="100%" />
+    <img alt="Now spinning — Pyramids by Frank Ocean on vinyl" src="assets/vinyl-dark.svg" width="100%" />
   </picture>
 </div>
 
