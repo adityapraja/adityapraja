@@ -296,7 +296,7 @@ function renderProjectSvg(mode, proj, meta) {
     })
     .join("\n  ");
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-labelledby="prj-${proj.slug}-t prj-${proj.slug}-d">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-labelledby="prj-${proj.slug}-t prj-${proj.slug}-d">
   <title id="prj-${proj.slug}-t">${escapeXml(proj.repo)}</title>
   <desc id="prj-${proj.slug}-d">${escapeXml(proj.summary)}</desc>
   <defs>
