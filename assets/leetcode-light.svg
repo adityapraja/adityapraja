@@ -26,7 +26,7 @@
   <line x1="160" y1="58" x2="160" y2="108" stroke="#E4E4E7"/>
 
   <text x="176" y="68" class="mono" font-size="10.5" font-weight="600" fill="#52525B" letter-spacing="0.06em">CURRENT</text>
-  <text x="176" y="100" class="sans" font-size="26" font-weight="600" fill="#EA580C">43d</text>
+  <text x="176" y="100" class="sans" font-size="26" font-weight="600" fill="#EA580C">0d</text>
 
   <line x1="302" y1="58" x2="302" y2="108" stroke="#E4E4E7"/>
 
@@ -245,5 +245,6 @@
     <rect x="845.0" y="81.0" width="11" height="11" fill="#FFEDD5"/>
     <rect x="845.0" y="94.8" width="11" height="11" fill="#FDBA74"/>
     <rect x="845.0" y="108.6" width="11" height="11" fill="#F4F4F5"/>
+    <rect x="845.0" y="122.4" width="11" height="11" fill="#F4F4F5"/>
   </g>
 </svg>
